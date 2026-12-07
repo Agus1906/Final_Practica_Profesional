@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+datos/originales/
+datos/intermedios/
+tmp/
+*.log
+.env
+entrega.zip

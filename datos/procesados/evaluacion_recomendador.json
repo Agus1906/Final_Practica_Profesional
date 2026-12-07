@@ -1,0 +1,51 @@
+{
+  "muestra": 200,
+  "semilla": 42,
+  "resultados": {
+    "colaborativo_centrado_usuario": {
+      "coincidencia_genero": 0.132,
+      "azar": 0.126,
+      "diferencia": 0.006,
+      "ic95_diferencia_bootstrap_titulos": [
+        -0.025,
+        0.035
+      ]
+    },
+    "descripcion": {
+      "coincidencia_genero": 0.27,
+      "azar": 0.126,
+      "diferencia": 0.14400000000000002,
+      "ic95_diferencia_bootstrap_titulos": [
+        0.098,
+        0.18799999999999997
+      ]
+    },
+    "descripcion_generos": {
+      "coincidencia_genero": 0.48700000000000004,
+      "azar": 0.126,
+      "diferencia": 0.361,
+      "ic95_diferencia_bootstrap_titulos": [
+        0.30700000000000005,
+        0.41200000000000003
+      ]
+    }
+  },
+  "memoria": {
+    "descripcion": {
+      "forma": [
+        22998,
+        40017
+      ],
+      "no_ceros": 417910,
+      "bytes": 3435276
+    },
+    "descripcion_generos": {
+      "forma": [
+        22998,
+        40018
+      ],
+      "no_ceros": 478734,
+      "bytes": 3921868
+    }
+  }
+}

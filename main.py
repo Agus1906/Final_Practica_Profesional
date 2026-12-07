@@ -1,0 +1,135 @@
+import json
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import pandas as pd
+from fastapi import FastAPI, HTTPException, Request
+
+from src.comun import normalizar
+from src.recomendador import entrenar_representacion, recomendar_posicion
+
+CARPETA_PROCESADOS = Path(__file__).resolve().parent / "datos/procesados"
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+DIAS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+ADVERTENCIA_SCORE = "Promedio descriptivo, no evidencia de calidad ni preferencia personalizada. Ver análisis de variabilidad en el EDA."
+
+
+@asynccontextmanager
+async def ciclo_vida(app: FastAPI):
+    catalogo = pd.read_parquet(CARPETA_PROCESADOS / "catalogo.parquet")
+    app.state.catalogo = catalogo
+    app.state.umbral_votos = json.loads((CARPETA_PROCESADOS / "configuracion.json").read_text(encoding="utf-8"))["umbral_votos"]
+    app.state.vectorizador, app.state.matriz_tfidf = entrenar_representacion(catalogo)
+    app.state.indices_personas = {}
+    for campo in ["cast", "director"]:
+        indice_personas = {}
+        for posicion, nombres in enumerate(catalogo[campo]):
+            if nombres is not None:
+                for nombre in {normalizar(nombre) for nombre in nombres}:
+                    indice_personas.setdefault(nombre, []).append(posicion)
+        app.state.indices_personas[campo] = indice_personas
+    yield
+
+
+app = FastAPI(title="Catálogos de streaming y recomendaciones", version="1.0.0", lifespan=ciclo_vida)
+
+
+def buscar_titulos(request: Request, titulo: str):
+    catalogo = request.app.state.catalogo
+    coincidencias = catalogo[catalogo["titulo_normalizado"] == normalizar(titulo)]
+    if coincidencias.empty:
+        raise HTTPException(status_code=404, detail=f"No se encontró el título: {titulo}")
+    return coincidencias
+
+
+def score_serializable(promedio):
+    return None if pd.isna(promedio) else round(float(promedio), 4)
+
+
+def identificar_titulo(filmacion):
+    return {"id": filmacion["id"], "titulo": filmacion["title"], "anio": int(filmacion["release_year"]), "plataforma": filmacion["plataforma"]}
+
+
+def buscar_persona(request: Request, campo: str, nombre: str):
+    posiciones = request.app.state.indices_personas[campo].get(normalizar(nombre))
+    if posiciones is None:
+        raise HTTPException(status_code=404, detail=f"No se encontró {nombre} en el campo {campo}")
+    return request.app.state.catalogo.iloc[posiciones]
+
+
+@app.get("/")
+def raiz():
+    return {"mensaje": "API de streaming en funcionamiento", "documentacion": "/docs"}
+
+
+@app.get("/cantidad_filmaciones_mes/{mes}")
+def cantidad_filmaciones_mes(mes: str, request: Request):
+    mes_normalizado = normalizar(mes)
+    if mes_normalizado not in MESES:
+        raise HTTPException(status_code=422, detail="Mes inválido: use un mes en español")
+    catalogo = request.app.state.catalogo
+    cantidad = int((catalogo["mes_incorporacion"] == MESES.index(mes_normalizado) + 1).sum())
+    return {"mensaje": f"{cantidad} cantidad de títulos fueron incorporados al catálogo en el mes de {mes_normalizado}", "mes": mes_normalizado, "cantidad": cantidad, "excluidos_sin_fecha": int(catalogo["date_added"].isna().sum())}
+
+
+@app.get("/cantidad_filmaciones_dia/{dia}")
+def cantidad_filmaciones_dia(dia: str, request: Request):
+    dia_normalizado = normalizar(dia)
+    if dia_normalizado not in DIAS:
+        raise HTTPException(status_code=422, detail="Día inválido: use un día de la semana en español")
+    catalogo = request.app.state.catalogo
+    cantidad = int((catalogo["dia_semana_incorporacion"] == DIAS.index(dia_normalizado)).sum())
+    return {"mensaje": f"{cantidad} cantidad de títulos fueron incorporados al catálogo en los días {dia_normalizado}", "dia": dia_normalizado, "cantidad": cantidad, "excluidos_sin_fecha": int(catalogo["date_added"].isna().sum())}
+
+
+@app.get("/score_titulo/{titulo:path}")
+def score_titulo(titulo: str, request: Request):
+    resultados = []
+    for filmacion in buscar_titulos(request, titulo).to_dict("records"):
+        promedio = score_serializable(filmacion["score"])
+        mensaje = f"El título {filmacion['title']} (plataforma {filmacion['plataforma']}) fue estrenado en el año {filmacion['release_year']} con un score promedio de {promedio}" if promedio is not None else f"El título {filmacion['title']} (plataforma {filmacion['plataforma']}) no tiene valoraciones"
+        resultados.append({**identificar_titulo(filmacion), "score": promedio, "mensaje": mensaje})
+    return {"mensaje": " | ".join(filmacion["mensaje"] for filmacion in resultados), "resultados": resultados, "interpretacion": ADVERTENCIA_SCORE}
+
+
+@app.get("/votos_titulo/{titulo:path}")
+def votos_titulo(titulo: str, request: Request):
+    resultados = []
+    umbral = request.app.state.umbral_votos
+    for filmacion in buscar_titulos(request, titulo).to_dict("records"):
+        identidad = identificar_titulo(filmacion)
+        if filmacion["vote_count"] < umbral:
+            resultados.append({**identidad, "mensaje": f"El título {filmacion['title']} no cumple el mínimo de {umbral} valoraciones"})
+        else:
+            cantidad = int(filmacion["vote_count"])
+            promedio = score_serializable(filmacion["score"])
+            resultados.append({**identidad, "cantidad_valoraciones": cantidad, "promedio": promedio, "mensaje": f"El título {filmacion['title']} fue estrenado en el año {filmacion['release_year']}. El mismo cuenta con un total de {cantidad} valoraciones, con un promedio de {promedio}"})
+    return {"mensaje": " | ".join(filmacion["mensaje"] for filmacion in resultados), "resultados": resultados, "umbral": umbral, "interpretacion": ADVERTENCIA_SCORE}
+
+
+@app.get("/get_actor/{nombre_actor}")
+def get_actor(nombre_actor: str, request: Request):
+    filmaciones = buscar_persona(request, "cast", nombre_actor)
+    promedio = score_serializable(filmaciones["score"].mean())
+    return {"mensaje": f"El actor {nombre_actor.strip()} ha participado en {len(filmaciones)} títulos, con un score promedio de {promedio} por título", "actor": nombre_actor.strip(), "cantidad_titulos": len(filmaciones), "score_promedio": promedio, "titulos_con_valoraciones": int(filmaciones["score"].notna().sum()), "cobertura": "Solo participaciones registradas en cast. Hulu casi no registra elenco; los faltantes no implican ausencia de participación."}
+
+
+@app.get("/get_director/{nombre_director}")
+def get_director(nombre_director: str, request: Request):
+    filmaciones = buscar_persona(request, "director", nombre_director)
+    promedio = score_serializable(filmaciones["score"].mean())
+    titulos = []
+    for filmacion in filmaciones.to_dict("records"):
+        titulos.append({**identificar_titulo(filmacion), "tipo": filmacion["type"], "duracion": None if pd.isna(filmacion["duration_value"]) else int(filmacion["duration_value"]), "unidad_duracion": None if pd.isna(filmacion["duration_unit"]) else filmacion["duration_unit"], "score": score_serializable(filmacion["score"])})
+    return {"mensaje": f"El director {nombre_director.strip()} ha dirigido {len(filmaciones)} títulos, con un score promedio de {promedio}", "director": nombre_director.strip(), "score_promedio": promedio, "titulos_con_valoraciones": int(filmaciones["score"].notna().sum()), "titulos": titulos}
+
+
+@app.get("/recomendacion/{titulo:path}")
+def recomendacion(titulo: str, request: Request):
+    coincidencias = buscar_titulos(request, titulo)
+    catalogo = request.app.state.catalogo
+    resultados = []
+    for posicion, filmacion in coincidencias.iterrows():
+        sugerencias = recomendar_posicion(catalogo, request.app.state.matriz_tfidf, posicion)
+        resultados.append({**identificar_titulo(filmacion), "recomendaciones": [catalogo.iloc[indice]["title"] for indice, _ in sugerencias], "similitudes": [round(similitud, 6) for _, similitud in sugerencias]})
+    return {"mensaje": f"Cinco títulos similares para cada coincidencia de {titulo.strip()}", "resultados": resultados}

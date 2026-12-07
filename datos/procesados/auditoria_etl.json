@@ -1,0 +1,31 @@
+{
+  "fuentes": {
+    "netflix_titles.csv": "1b430d664f9642adc02e73f7fc15dc7c5122e5bb44d41fdae0db605b743683ff",
+    "amazon_prime_titles.csv": "f06904948d8f336bcdcccbef871d3f1722cd1a320066415c5a9f94f1c112b141",
+    "hulu_titles.csv": "bd447f5fa276a993078fe3265e26d8ce0a00460439457f53665b4b14b3874fcc",
+    "disney_plus_titles.csv": "daf74f53f81ed08d541999e104eab6cde119e4a177a3833646951ac6068151c4",
+    "rating1.csv": "d886e8e1cfd1c05421a63f122485b29ccbf54546a9f3d5eb7303ef5247ab9355",
+    "rating2.csv": "0ba384b9a924d3dbd447970da944d32ca2c550cb6b1585c8870ca3d4ccd833f6"
+  },
+  "filas_plataforma": {
+    "netflix": 8807,
+    "amazon_prime": 9668,
+    "hulu": 3073,
+    "disney_plus": 1450
+  },
+  "duraciones_reubicadas": {
+    "netflix": 3,
+    "amazon_prime": 0,
+    "hulu": 292,
+    "disney_plus": 0
+  },
+  "valoraciones_originales": 2024289,
+  "duplicados_exactos": 29,
+  "pares_usuario_titulo_repetidos": 44714,
+  "pares_distintos_repetidos": 22102,
+  "empates_timestamp_conflictivos": 67,
+  "valoraciones_depuradas": 2001677,
+  "valoraciones_eliminadas": 22612,
+  "titulos_sin_valoraciones": 0,
+  "valoraciones_huerfanas": 0
+}

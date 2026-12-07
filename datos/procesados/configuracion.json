@@ -1,0 +1,5 @@
+{
+  "umbral_votos": 100,
+  "justificacion": "100 se sitúa sobre el tercer cuartil y selecciona entradas con mayor respaldo dentro de esta distribución estrecha; no garantiza distinguir calidad.",
+  "cobertura": 0.09066005739629533
+}

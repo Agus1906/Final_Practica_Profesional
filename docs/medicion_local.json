@@ -1,0 +1,5 @@
+{
+  "carga_segundos": 1.336,
+  "rss_proceso_mb": 286.28,
+  "nota": "Medición local Windows con TestClient y dependencias de desarrollo importadas; no es una medición del contenedor de Render."
+}
