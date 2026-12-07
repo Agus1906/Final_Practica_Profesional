@@ -4,7 +4,7 @@ Proyecto final de Práctica Profesional: integración de cuatro catálogos de st
 
 **Repositorio:** https://github.com/Agus1906/Final_Practica_Profesional
 
-**API pública:** pendiente de autorización de Render. No se presenta un enlace de servicio como operativo hasta comprobar su despliegue y sus endpoints.
+**API pública:** [documentación interactiva](https://final-practica-profesional.onrender.com/docs) · [estado del servicio](https://final-practica-profesional.onrender.com/).
 
 ## 1. Resultado y alcance
 
@@ -155,7 +155,7 @@ Se devuelve **404** para título, actor o director inexistentes, y **422** para 
 
 ### Ejemplos y evidencia
 
-Las respuestas completas de los siete endpoints, además de umbral incumplido, 404 y 422, están copiadas en [evidencia de endpoints](docs/evidencia_endpoints.md). Su versión JSON está en [evidencia_endpoints.json](docs/evidencia_endpoints.json). Fueron contrastadas contra peticiones HTTP a Uvicorn en [verificacion_http.json](docs/verificacion_http.json).
+Las respuestas completas de los siete endpoints, además de umbral incumplido, 404 y 422, están copiadas en [evidencia de endpoints](docs/evidencia_endpoints.md). Su versión JSON está en [evidencia_endpoints.json](docs/evidencia_endpoints.json). Fueron contrastadas contra peticiones HTTP a Uvicorn en [verificacion_http.json](docs/verificacion_http.json) y contra el servicio público de Render en [verificacion_publica.json](docs/verificacion_publica.json). Las diez respuestas públicas coincidieron con las verificadas localmente; `/docs` y `/openapi.json` también respondieron HTTP 200.
 
 ```powershell
 curl.exe "http://127.0.0.1:8000/cantidad_filmaciones_mes/enero"
@@ -210,7 +210,13 @@ Se verificaron **15 pruebas**: conciliación, correcciones de duración, muestra
 
 Los tres notebooks fueron ejecutados completos y guardados con resultados. Las figuras se incluyen en `docs/figuras/`. La versión de Starlette instalada emite una advertencia de deprecación de `httpx` en TestClient; las pruebas pasan y las peticiones HTTP reales también se verificaron.
 
-## 10. Despliegue
+## 10. Despliegue público verificado
+
+Servicio publicado el **7 de diciembre de 2026** en el plan **Free** de Render, con Python 3.14.0, a partir del commit `d5b961cf78bb6d46b52d3d8fd728ddd4ed5e4406` de `main`. La actualización posterior de documentación agrega la URL y la evidencia pública, sin cambiar el código desplegado.
+
+- [API y Swagger UI](https://final-practica-profesional.onrender.com/docs).
+- [Recomendación de ejemplo](https://final-practica-profesional.onrender.com/recomendacion/Toy%20Story).
+- [Evidencia de peticiones públicas sin autenticación](docs/verificacion_publica.json).
 
 `render.yaml` contiene la configuración revisable del servicio:
 
@@ -219,7 +225,7 @@ Los tres notebooks fueron ejecutados completos y guardados con resultados. Las f
 3. Construcción: `pip install -r requirements.txt`.
 4. Inicio: `uvicorn main:app --host 0.0.0.0 --port $PORT`.
 5. Health check: `/`. La ETL y los notebooks **no** se ejecutan durante la construcción: el catálogo procesado ya está versionado.
-6. Comprobar la URL real con `python scripts/verificar_http.py --base-url URL_PUBLICA`, abrir `/docs` sin sesión y guardar `docs/verificacion_publica.json`.
-7. Sustituir el estado pendiente al inicio de este README por la URL comprobada y subir la evidencia pública.
+6. Comprobar la URL real con `python scripts/verificar_http.py --base-url https://final-practica-profesional.onrender.com`, abrir `/docs` sin sesión y guardar `docs/verificacion_publica.json`.
+7. Si se realizan cambios al código, utilizar **Manual Deploy → Deploy latest commit** en Render. El servicio se conectó como repositorio público; no se asume que cada push provoque un despliegue automático.
 
-El servicio debe utilizarse dentro de los recursos disponibles de la cuenta. No se contrata un plan pago automáticamente. La publicación está pendiente de la autorización de acceso solicitada por Render; la evidencia local no se presenta como prueba de despliegue público.
+El servicio utiliza el plan gratuito. Render informa que la instancia se suspende tras un período de inactividad y puede tardar 50 segundos o más en responder al reactivarse. Una demora inicial no implica que el endpoint esté roto. La evidencia pública proviene de peticiones HTTPS independientes de la sesión del navegador; no utiliza cookies ni autenticación de Render.
