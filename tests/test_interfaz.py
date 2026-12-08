@@ -34,6 +34,23 @@ def test_busqueda_filtros_paginacion(cliente_web):
     assert cliente_web.get("/api/catalogo?buscar=zzzzzzzzzzzzzzzz").json()["titulos"] == []
     assert cliente_web.get("/api/catalogo?plataforma=inexistente").status_code == 422
     assert cliente_web.get("/api/catalogo?pagina=0").status_code == 422
+    tolerante = cliente_web.get("/api/catalogo", params={"buscar": "toys tory"}).json()
+    assert tolerante["titulos"][0]["titulo"] == "Toy Story"
+    assert tolerante["total"] == 9
+
+
+def test_representacion_preparada_identica_al_notebook():
+    from pathlib import Path
+    import numpy as np
+    import pandas as pd
+    from src.recomendador import cargar_representacion, entrenar_representacion
+
+    carpeta = Path("datos/procesados")
+    catalogo = pd.read_parquet(carpeta / "catalogo.parquet")
+    preparada = cargar_representacion(catalogo, carpeta)
+    _, recalculada = entrenar_representacion(catalogo)
+    assert preparada.shape == recalculada.shape
+    np.testing.assert_allclose((preparada - recalculada).data, 0, atol=1e-7)
 
 
 def test_detalle_y_recomendaciones_por_id(cliente_web):

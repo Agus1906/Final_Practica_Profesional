@@ -243,7 +243,7 @@ Para ejecutar localmente, definir la variable en la sesión antes de iniciar Uvi
 .\.venv\Scripts\python.exe -X utf8 scripts/verificar_local.py
 ```
 
-Se verificaron **26 pruebas**: 15 de la entrega original (conciliación, correcciones de duración, muestra de deduplicación, normalización, umbral, personas y recomendaciones) y 11 de interfaz/TMDB (búsqueda, filtros, paginación, fichas, correspondencia de remakes y series, caché y errores de proveedor). Los casos de TMDB utilizan `MockTransport` y no requieren credenciales ni hacen llamadas externas. Las pruebas de fuentes originales requieren los CSV locales y la tabla intermedia; las de API utilizan el catálogo incluido. La verificación HTTP inicia Uvicorn en un puerto local libre, comprueba diez consultas y `/docs`/`openapi.json`, y detiene el proceso al terminar.
+Se verificaron **27 pruebas**, incluyendo búsqueda, filtros, paginación, fichas, correspondencia TMDB, caché, errores del proveedor y equivalencia de la representación preparada con la calculada por los notebooks. Los casos de TMDB utilizan `MockTransport` y no requieren credenciales ni hacen llamadas externas. Las pruebas de fuentes originales requieren los CSV locales y la tabla intermedia; las de API utilizan el catálogo incluido. La verificación HTTP inicia Uvicorn en un puerto local libre, comprueba diez consultas y `/docs`/`openapi.json`, y detiene el proceso al terminar.
 
 Los tres notebooks fueron ejecutados completos y guardados con resultados. Las figuras se incluyen en `docs/figuras/`. La versión de Starlette instalada emite una advertencia de deprecación de `httpx` en TestClient; las pruebas pasan y las peticiones HTTP reales también se verificaron.
 
@@ -266,3 +266,15 @@ Servicio publicado el **7 de diciembre de 2026** en el plan **Free** de Render, 
 7. El servicio tiene **Auto-Deploy** activo: los cambios en `main` inician una nueva construcción. Verificar el estado **Live** y el commit correspondiente antes de dar la actualización por publicada. También está disponible **Manual Deploy → Deploy latest commit** si hace falta repetir un despliegue fallido.
 
 El servicio utiliza el plan gratuito. Render informa que la instancia se suspende tras un período de inactividad y puede tardar 50 segundos o más en responder al reactivarse. Una demora inicial no implica que el endpoint esté roto. La evidencia pública proviene de peticiones HTTPS independientes de la sesión del navegador; no utiliza cookies ni autenticación de Render.
+
+## 12. Optimización y recorrido de uso
+
+Buscar una película que haya gustado, abrir su ficha con **Ver similares** y seleccionar **Ver mis 5 recomendaciones**. Cada sugerencia permite abrir otra ficha. El objetivo es descubrir qué ver; no reproduce contenido ni confirma disponibilidad actual en plataformas.
+
+- La ficha usa el título ya recibido y muestra las recomendaciones de forma independiente, sin bloquear su apertura.
+- El navegador reutiliza búsquedas y recomendaciones; conserva hasta 100 fichas públicas de TMDB durante 24 horas. No almacena credenciales. Las solicitudes simultáneas del mismo título se comparten y las miniaturas usan ancho 342 en lugar de 500.
+- Se eliminaron las fuentes externas que bloqueaban la hoja de estilos. Las respuestas públicas usan encabezados de caché; los fallos de TMDB no se almacenan en la caché HTTP.
+- La representación TF-IDF se prepara con `python scripts/preparar_modelo.py` después de regenerar el catálogo. Se valida su SHA-256 antes de cargarla; si el catálogo cambia, se recalcula. Una medición local en procesos nuevos pasó de 3,115 s y 252,6 MB a 1,325 s y 186,4 MB para cargar catálogo y representación. No es una medición de la carga completa de la web ni del arranque de Render.
+- La búsqueda ignora espacios al comparar títulos: `toys tory` encuentra `Toy Story` y prioriza la coincidencia exacta.
+
+El plan gratuito de Render puede suspender la instancia tras 15 minutos sin solicitudes y necesita aproximadamente un minuto para reactivarse. Estas optimizaciones reducen el trabajo de la aplicación, pero no eliminan esa suspensión: [documentación de Render](https://render.com/docs/free#spinning-down-on-idle).

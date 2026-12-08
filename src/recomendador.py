@@ -1,11 +1,14 @@
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import linear_kernel
+import hashlib
+import json
+from scipy.sparse import load_npz
 
 from src.comun import normalizar
 
 
 def entrenar_representacion(catalogo, incluir_generos=True):
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
     textos = catalogo["description"].fillna("")
     if incluir_generos:
         generos = catalogo["listed_in"].map(lambda valores: " ".join(valores) if valores is not None else "")
@@ -15,8 +18,22 @@ def entrenar_representacion(catalogo, incluir_generos=True):
     return vectorizador, matriz_tfidf
 
 
+def cargar_representacion(catalogo, carpeta_procesados):
+    ruta_matriz = carpeta_procesados / "tfidf_contenido.npz"
+    ruta_manifesto = carpeta_procesados / "tfidf_contenido.json"
+    if ruta_matriz.exists() and ruta_manifesto.exists():
+        manifesto = json.loads(ruta_manifesto.read_text(encoding="utf-8"))
+        hash_catalogo = hashlib.sha256((carpeta_procesados / "catalogo.parquet").read_bytes()).hexdigest()
+        if manifesto["sha256_catalogo"] == hash_catalogo:
+            matriz = load_npz(ruta_matriz)
+            if matriz.shape[0] != len(catalogo):
+                raise ValueError("La representación TF-IDF no coincide con el catálogo")
+            return matriz
+    return entrenar_representacion(catalogo)[1]
+
+
 def recomendar_posicion(catalogo, matriz_tfidf, posicion, cantidad=5):
-    similitudes = linear_kernel(matriz_tfidf[posicion], matriz_tfidf).ravel()
+    similitudes = (matriz_tfidf[posicion] @ matriz_tfidf.T).toarray().ravel()
     orden = np.argsort(-similitudes, kind="stable")
     titulo_consultado = catalogo.iloc[posicion]["titulo_normalizado"]
     titulos_elegidos = {titulo_consultado}

@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#101211">
   <meta name="description" content="Explorá películas y series de cuatro catálogos y descubrí historias similares.">
   <title>Plano — Historias para descubrir</title>
+  <link rel="preconnect" href="https://image.tmdb.org">
   <link rel="stylesheet" href="/static/estilos.css">
   <script src="/static/catalogo.js" defer></script>
 </head>
@@ -20,7 +21,7 @@
     <section class="presentacion" aria-labelledby="titulo-principal">
       <div class="texto-presentacion"><p class="sobre-titulo"><span></span>PELÍCULAS · SERIES · DESCUBRIMIENTOS</p>
         <h1 id="titulo-principal">Tu próxima historia<br>empieza <em>acá.</em></h1>
-        <p class="introduccion">Cuatro catálogos. Miles de formas de viajar.<br>Encontrá un título que te guste y descubrí qué ver después.</p>
+        <p class="introduccion">¿Te gustó una película y no sabés qué ver después?<br>Buscala, abrí su ficha y descubrí cinco títulos parecidos.</p>
         <a class="boton-principal" href="#catalogo">Explorar el catálogo</a>
         <div class="plataformas-presentacion" aria-label="Catálogos incluidos"><span>NETFLIX</span><span>prime video</span><span>hulu</span><span>Disney+</span></div>
       </div>
@@ -28,6 +29,7 @@
     </section>
     <section class="seccion-catalogo" id="catalogo" aria-labelledby="titulo-catalogo">
       <div class="encabezado-seccion"><div><p class="sobre-titulo">ENCONTRÁ TU PRÓXIMO FAVORITO</p><h2 id="titulo-catalogo">Un mundo por explorar<span>.</span></h2></div><span id="cantidad-catalogo" class="cantidad">Cargando catálogo…</span></div>
+      <p class="ayuda-recorrido">Buscá un título que te haya gustado. Elegí <strong>Ver similares</strong> para descubrir cinco recomendaciones. Este catálogo no reproduce películas.</p>
       <form id="filtros" class="filtros" role="search">
         <div class="buscador"><label for="buscar" class="solo-lectores">Buscar por título</label><span aria-hidden="true">⌕</span><input id="buscar" name="buscar" type="search" placeholder="Buscá una película o serie…" maxlength="120" autocomplete="off"><button type="submit">Buscar</button></div>
         <div class="selector"><label for="plataforma" class="solo-lectores">Plataforma</label><select id="plataforma" name="plataforma"><option value="">Todas las plataformas</option><option value="netflix">Netflix</option><option value="amazon_prime">Amazon Prime</option><option value="hulu">Hulu</option><option value="disney_plus">Disney+</option></select></div>
@@ -41,6 +43,6 @@
   </main>
   <footer id="creditos"><div class="pie-marca"><a class="marca" href="/explorar">plano<span class="punto">.</span></a><p>Un proyecto de Práctica Profesional.<br>Catálogos de referencia; no indica disponibilidad actual.</p></div><div class="creditos"><p><strong>Acerca de los datos</strong></p><p>Las valoraciones son descriptivas y provienen del conjunto académico. Las imágenes y sinopsis adicionales se obtienen de <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a> cuando están disponibles.</p><p class="atribucion">This product uses the TMDB API but is not endorsed or certified by TMDB.</p><a id="credito-tmdb" href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" aria-label="The Movie Database"><img id="logo-tmdb" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg" alt="TMDB" width="110" height="20"></a></div></footer>
   <dialog id="detalle" aria-labelledby="detalle-titulo"><button id="cerrar-detalle" class="cerrar" aria-label="Cerrar ficha" type="button">×</button><div id="contenido-detalle"></div></dialog>
-  <template id="tarjeta-template"><article class="tarjeta"><button class="abrir-ficha" type="button"><div class="portada"><div class="portada-respaldo"><span class="marca-portada">PLANO / SELECCIÓN</span><span class="titulo-portada"></span><span class="sin-portada">Carátula no disponible</span></div><img class="poster" loading="lazy" decoding="async" alt="" hidden><span class="insignia-plataforma"></span><span class="abrir-etiqueta">Ver historia</span></div><div class="informacion-tarjeta"><h3></h3><p class="metadatos"></p></div></button></article></template>
+  <template id="tarjeta-template"><article class="tarjeta"><button class="abrir-ficha" type="button"><div class="portada"><div class="portada-respaldo"><span class="marca-portada">PLANO / SELECCIÓN</span><span class="titulo-portada"></span><span class="sin-portada">Carátula no disponible</span></div><img class="poster" loading="lazy" decoding="async" alt="" hidden><span class="insignia-plataforma"></span><span class="abrir-etiqueta">Ver similares</span></div><div class="informacion-tarjeta"><h3></h3><p class="metadatos"></p><span class="accion-tarjeta">Ver similares</span></div></button></article></template>
 </body>
 </html>

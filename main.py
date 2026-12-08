@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 
 from src.comun import normalizar
-from src.recomendador import entrenar_representacion, recomendar_posicion
+from src.recomendador import cargar_representacion, recomendar_posicion
 from src.interfaz import CARPETA_WEB, router
 from src.tmdb import crear_servicio_tmdb
 
@@ -21,10 +21,11 @@ ADVERTENCIA_SCORE = "Promedio descriptivo, no evidencia de calidad ni preferenci
 async def ciclo_vida(app: FastAPI):
     catalogo = pd.read_parquet(CARPETA_PROCESADOS / "catalogo.parquet")
     app.state.catalogo = catalogo
+    app.state.titulos_compactos = catalogo.titulo_normalizado.str.replace(r"\s+", "", regex=True)
     app.state.posiciones_por_id = {identificador: posicion for posicion, identificador in enumerate(catalogo.id)}
     app.state.tmdb = crear_servicio_tmdb()
     app.state.umbral_votos = json.loads((CARPETA_PROCESADOS / "configuracion.json").read_text(encoding="utf-8"))["umbral_votos"]
-    app.state.vectorizador, app.state.matriz_tfidf = entrenar_representacion(catalogo)
+    app.state.matriz_tfidf = cargar_representacion(catalogo, CARPETA_PROCESADOS)
     app.state.indices_personas = {}
     for campo in ["cast", "director"]:
         indice_personas = {}

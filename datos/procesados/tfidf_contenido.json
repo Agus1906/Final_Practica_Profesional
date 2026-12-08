@@ -1,0 +1,10 @@
+{
+  "sha256_catalogo": "7b7807ac4b44e61301da3178a3edcca9653c9bf6fb9da6863db72504d16bb06a",
+  "forma": [
+    22998,
+    40018
+  ],
+  "normalizacion": "l2",
+  "tipo": "float32",
+  "origen": "TF-IDF de las mismas descripciones y géneros del notebook de recomendación"
+}

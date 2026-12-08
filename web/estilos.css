@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 :root {
   color-scheme:dark;
   --fondo:#101211;
@@ -7,7 +6,7 @@
   --texto:#f0f2e9;
   --suave:#a4aaa1;
   --acento:#d9f577;
-  font-family:'DM Sans',sans-serif;
+  font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:16px
 }
 * {
@@ -78,7 +77,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
   gap:70px
 }
 .marca {
-  font-family:Manrope,sans-serif;
+  font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:30px;
   font-weight:800;
   letter-spacing:-1.8px;
@@ -141,7 +140,7 @@ main {
   background:var(--acento)
 }
 h1 {
-  font-family:Manrope,sans-serif;
+  font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
   font-weight:600;
   font-size:clamp(42px,4.5vw,67px);
   line-height:1.12;
@@ -235,7 +234,7 @@ h1 em {
   font-weight:700
 }
 .numero-fotograma {
-  font-family:Manrope,sans-serif;
+  font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
   display:block;
   font-size:68px;
   line-height:1;
@@ -288,7 +287,7 @@ h1 em {
   gap:20px
 }
 h2 {
-  font-family:Manrope,sans-serif;
+  font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
   letter-spacing:-1px;
   font-weight:600;
   margin:9px 0 0;
@@ -435,7 +434,7 @@ h2>span {
   color:#e7f3d780
 }
 .titulo-portada {
-  font-family:Manrope,sans-serif;
+  font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:clamp(17px,1.9vw,27px);
   font-weight:600;
   letter-spacing:-.8px;
@@ -682,7 +681,26 @@ dialog::backdrop {
   margin:8px 0
 }
 .ficha-recomendaciones {
+  scroll-margin-top:24px;
   padding:10px 45px 35px
+}
+.ayuda-recorrido {
+  color:var(--suave);
+  font-size:14px;
+  line-height:1.7;
+  margin:-10px 0 20px;
+}
+.accion-tarjeta {
+  display:inline-block;
+  color:var(--acento);
+  border-bottom:1px solid #687c3c;
+  margin-top:10px;
+  font-size:13px;
+  font-weight:600;
+}
+.boton-similares {
+  border:0;
+  margin:5px 0 18px;
 }
 .ficha-recomendaciones h3 {
   font-size:22px;

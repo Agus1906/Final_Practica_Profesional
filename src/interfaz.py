@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 
 from src.comun import normalizar
@@ -39,7 +39,7 @@ def explorar():
 
 
 @router.get("/api/catalogo", tags=["Interfaz visual"])
-def listar_catalogo(request: Request, buscar: str = Query("", max_length=120), plataforma: str = "", tipo: str = "", pagina: int = Query(1, ge=1)):
+def listar_catalogo(request: Request, response: Response, buscar: str = Query("", max_length=120), plataforma: str = "", tipo: str = "", pagina: int = Query(1, ge=1)):
     catalogo = request.app.state.catalogo
     if plataforma and plataforma not in {"netflix", "amazon_prime", "hulu", "disney_plus"}:
         raise HTTPException(status_code=422, detail="Plataforma inválida")
@@ -47,17 +47,22 @@ def listar_catalogo(request: Request, buscar: str = Query("", max_length=120), p
         raise HTTPException(status_code=422, detail="Tipo inválido")
     seleccion = catalogo
     consulta = normalizar(buscar)
+    consulta_compacta = "".join(consulta.split())
     if consulta:
-        seleccion = seleccion[seleccion.titulo_normalizado.str.contains(consulta, regex=False, na=False)]
+        seleccion = seleccion[request.app.state.titulos_compactos.str.contains(consulta_compacta, regex=False, na=False)]
     if plataforma:
         seleccion = seleccion[seleccion.plataforma == plataforma]
     if tipo:
         seleccion = seleccion[seleccion.type == tipo]
     posiciones = list(seleccion.index)
+    if consulta:
+        exactas = set(seleccion.index[request.app.state.titulos_compactos.loc[seleccion.index] == consulta_compacta])
+        posiciones = [posicion for posicion in posiciones if posicion in exactas] + [posicion for posicion in posiciones if posicion not in exactas]
     if not consulta:
         destacadas = [request.app.state.posiciones_por_id[identificador] for identificador in DESTACADAS if identificador in request.app.state.posiciones_por_id and request.app.state.posiciones_por_id[identificador] in seleccion.index]
         posiciones = destacadas + [posicion for posicion in posiciones if posicion not in destacadas]
     inicio = (pagina - 1) * 12
+    response.headers["Cache-Control"] = "public, max-age=30"
     return {"titulos": [serializar_filmacion(catalogo.iloc[posicion]) for posicion in posiciones[inicio:inicio + 12]], "total": len(posiciones), "pagina": pagina, "paginas": (len(posiciones) + 11) // 12, "tmdb_configurado": request.app.state.tmdb["configurado"]}
 
 
@@ -68,14 +73,17 @@ def detalle_filmacion(identificador: str, request: Request):
 
 
 @router.get("/api/filmaciones/{identificador}/recomendaciones", tags=["Interfaz visual"])
-def recomendaciones_filmacion(identificador: str, request: Request):
+def recomendaciones_filmacion(identificador: str, request: Request, response: Response):
     posicion, _ = filmacion_por_id(request, identificador)
     catalogo = request.app.state.catalogo
     sugerencias = recomendar_posicion(catalogo, request.app.state.matriz_tfidf, posicion)
+    response.headers["Cache-Control"] = "public, max-age=86400"
     return {"titulos": [{**serializar_filmacion(catalogo.iloc[indice]), "similitud": round(similitud, 6)} for indice, similitud in sugerencias]}
 
 
 @router.get("/api/filmaciones/{identificador}/tmdb", tags=["Interfaz visual"])
-async def enriquecer_filmacion(identificador: str, request: Request):
+async def enriquecer_filmacion(identificador: str, request: Request, response: Response):
     _, filmacion = filmacion_por_id(request, identificador)
-    return await obtener_ficha_tmdb(filmacion, request.app.state.tmdb)
+    ficha = await obtener_ficha_tmdb(filmacion, request.app.state.tmdb)
+    response.headers["Cache-Control"] = "public, max-age=3600" if ficha["estado"] == "disponible" else "no-store"
+    return ficha
