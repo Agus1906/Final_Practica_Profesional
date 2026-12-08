@@ -87,8 +87,11 @@ def test_tmdb_cache_y_respaldo(monkeypatch, fallo):
             raise httpx.ReadTimeout("Tiempo agotado", request=peticion)
         if fallo == "invalido":
             return httpx.Response(200, text="no es JSON")
-        if peticion.url.path.endswith("/images"):
-            return httpx.Response(503) if fallo == "imagenes" else httpx.Response(200, json={"logos": [{"file_path": "/logo.png", "iso_639_1": "es"}]})
+        if peticion.url.path.endswith("/862"):
+            assert peticion.url.params["language"] == "es-AR"
+            assert peticion.url.params["append_to_response"] == "images"
+            return httpx.Response(503) if fallo == "imagenes" else httpx.Response(200, json={"overview": "Sinopsis de prueba", "images": {"logos": [{"file_path": "/logo.png", "iso_639_1": "es"}]}})
+        assert peticion.url.params["language"] == "en-US"
         return httpx.Response(200, json={"results": [{"id": 862, "title": "Toy Story", "release_date": "1995-01-01", "poster_path": "/poster.jpg", "backdrop_path": "/fondo.jpg", "overview": "Sinopsis de prueba"}]})
 
     async def consultar():

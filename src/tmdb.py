@@ -86,7 +86,7 @@ async def obtener_ficha_tmdb(filmacion, servicio):
         cliente = servicio["cliente"]
         ficha = None
         try:
-            respuesta_busqueda = await cliente.get(f"search/{categoria}", params={"query": filmacion["title"], "language": "es-AR", "include_adult": "false"})
+            respuesta_busqueda = await cliente.get(f"search/{categoria}", params={"query": filmacion["title"], "language": "en-US", "include_adult": "false"})
             respuesta_busqueda.raise_for_status()
             candidatas = respuesta_busqueda.json().get("results", [])
             if not isinstance(candidatas, list):
@@ -96,9 +96,13 @@ async def obtener_ficha_tmdb(filmacion, servicio):
                 return guardar_cache(servicio, identificador, {**ficha_vacia, "estado": "sin_coincidencia"}, 3600)
             tmdb_id = coincidencia["id"]
             ficha = {"estado": "disponible", "tmdb_id": tmdb_id, "poster": imagen_tmdb(coincidencia.get("poster_path")), "fondo": imagen_tmdb(coincidencia.get("backdrop_path"), "w1280"), "logo": None, "sinopsis": coincidencia.get("overview") or None, "url_tmdb": f"https://www.themoviedb.org/{categoria}/{tmdb_id}"}
-            respuesta_imagenes = await cliente.get(f"{categoria}/{tmdb_id}/images", params={"include_image_language": "es,en,null"})
-            respuesta_imagenes.raise_for_status()
-            logos = respuesta_imagenes.json().get("logos", [])
+            respuesta_detalle = await cliente.get(f"{categoria}/{tmdb_id}", params={"language": "es-AR", "append_to_response": "images", "include_image_language": "es,en,null"})
+            respuesta_detalle.raise_for_status()
+            detalle = respuesta_detalle.json()
+            ficha["sinopsis"] = detalle.get("overview") or ficha["sinopsis"]
+            ficha["poster"] = imagen_tmdb(detalle.get("poster_path")) or ficha["poster"]
+            ficha["fondo"] = imagen_tmdb(detalle.get("backdrop_path"), "w1280") or ficha["fondo"]
+            logos = detalle.get("images", {}).get("logos", [])
             logos = sorted((logo for logo in logos if isinstance(logo, dict)), key=lambda logo: {"es": 0, "en": 1, None: 2}.get(logo.get("iso_639_1"), 3))
             if logos:
                 ficha["logo"] = imagen_tmdb(logos[0].get("file_path"), "original")

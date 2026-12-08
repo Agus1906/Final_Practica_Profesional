@@ -1,0 +1,15 @@
+{
+  "base_url": "https://final-practica-profesional.onrender.com",
+  "interfaz_http": 200,
+  "entradas": 22998,
+  "resultados_toy_story_disney": 9,
+  "recomendaciones": [
+    "Toy Story 3",
+    "Toy Story 2",
+    "Up",
+    "Toy Story Toons: Small Fry",
+    "Series before 1C onboarding - 2"
+  ],
+  "tmdb_configurado": false,
+  "estado_tmdb": "sin_configurar"
+}
