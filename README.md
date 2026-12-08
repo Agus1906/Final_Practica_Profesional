@@ -233,7 +233,7 @@ Para ejecutar localmente, definir la variable en la sesión antes de iniciar Uvi
 - Se limitan a cuatro las consultas concurrentes al proveedor. Los errores de credencial o límite (`401`, `403`, `429`) introducen una pausa de un minuto antes de nuevas solicitudes. Los tiempos de espera y respuestas inválidas no interrumpen las fichas del catálogo.
 - La atribución, el logo oficial y el aviso requerido aparecen en **Acerca de los datos**. Fuentes: [autenticación](https://developer.themoviedb.org/docs/authentication-application), [búsqueda de películas](https://developer.themoviedb.org/reference/search-movie), [imágenes](https://developer.themoviedb.org/reference/movie-images), [atribución](https://www.themoviedb.org/about/logos-attribution).
 
-**Estado de la integración:** código implementado y probado con respuestas sintéticas controladas; falta que el titular cree su cuenta y configure la credencial para verificar llamadas reales. La web puede utilizarse mientras tanto con el catálogo original.
+**Estado de la integración:** TMDB conectado en producción mediante `TMDB_TOKEN`, guardado únicamente en Render. Se verificaron llamadas reales para Toy Story, Stranger Things y Parasite; en Chrome se comprobó la carga efectiva del póster y logo de Toy Story y su sinopsis en español. La evidencia pública, sin credenciales, está en [tmdb_publica.json](docs/tmdb_publica.json). Los títulos sin correspondencia verificable conservan su descripción original y la portada alternativa.
 
 ## 10. Pruebas y comprobaciones
 

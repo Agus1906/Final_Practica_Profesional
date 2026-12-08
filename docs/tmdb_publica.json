@@ -1,0 +1,39 @@
+{
+  "credencial": "Configurada únicamente en Render; no incluida en el repositorio",
+  "verificaciones_api": [
+    {
+      "id_catalogo": "ds1378",
+      "tmdb_id": 862,
+      "estado": "disponible",
+      "sinopsis_disponible": true,
+      "poster_disponible": true,
+      "fondo_disponible": true,
+      "logo_disponible": true
+    },
+    {
+      "id_catalogo": "ns3686",
+      "tmdb_id": 66732,
+      "estado": "disponible",
+      "sinopsis_disponible": true,
+      "poster_disponible": true,
+      "fondo_disponible": true,
+      "logo_disponible": true
+    },
+    {
+      "id_catalogo": "hs1739",
+      "tmdb_id": 496243,
+      "estado": "disponible",
+      "sinopsis_disponible": true,
+      "poster_disponible": true,
+      "fondo_disponible": true,
+      "logo_disponible": true
+    }
+  ],
+  "verificacion_navegador": {
+    "titulo": "Toy Story",
+    "poster_natural_width": 500,
+    "logo_natural_width": 1413,
+    "sinopsis": "Visible en español y atribuida a TMDB"
+  },
+  "nota": "La petición HEAD al CDN desde Python falló por conexión TLS; la carga efectiva del póster y logo se verificó en Chrome mediante naturalWidth y el estado visible de las imágenes."
+}

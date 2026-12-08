@@ -2,7 +2,7 @@
   "pruebas": 26,
   "api_original": "15 pruebas y 10 consultas HTTP locales verificadas",
   "interfaz": "Búsqueda Toy Story (9 resultados), filtro Netflix sin resultados, apertura de ficha y cinco recomendaciones verificados en Chrome",
-  "tmdb": "Sin credencial real; probado con MockTransport, incluidos errores 401/429, timeout, JSON inválido, fallo de logos, caché y remakes",
+  "tmdb": "Credencial real configurada en Render. Respuestas disponibles para Toy Story, Stranger Things y Parasite. Póster y logo de Toy Story cargados en Chrome y sinopsis visible en español.",
   "presentacion": "CSS validado con tinycss2; sin inspección visual por imagen: captura CDP agotó el tiempo y captura nativa no respondió; emulación móvil sin cambio efectivo, no se afirma validación móvil",
-  "credencial": "Pendiente de que el titular cree su cuenta TMDB y configure TMDB_TOKEN en Render"
+  "credencial": "Guardada únicamente en el servicio de Render, nunca en el código o los archivos del repositorio"
 }

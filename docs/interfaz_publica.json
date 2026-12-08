@@ -10,6 +10,6 @@
     "Toy Story Toons: Small Fry",
     "Series before 1C onboarding - 2"
   ],
-  "tmdb_configurado": false,
-  "estado_tmdb": "sin_configurar"
+  "tmdb_configurado": true,
+  "estado_tmdb": "disponible"
 }

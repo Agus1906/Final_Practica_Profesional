@@ -31,8 +31,10 @@ function colorPortada(identificador) {
 
 function cargarImagen(imagen, ruta, respaldo) {
   if (!ruta) return;
-  imagen.onload = () => { imagen.hidden = false; if (respaldo) respaldo.hidden = true; };
+  imagen.onload = () => { imagen.hidden = false; imagen.style.opacity = '1'; if (respaldo) respaldo.hidden = true; };
   imagen.onerror = () => { imagen.hidden = true; if (respaldo) respaldo.hidden = false; };
+  imagen.style.opacity = '0';
+  imagen.hidden = false;
   imagen.src = ruta;
 }
 
