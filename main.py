@@ -4,9 +4,12 @@ from pathlib import Path
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.staticfiles import StaticFiles
 
 from src.comun import normalizar
 from src.recomendador import entrenar_representacion, recomendar_posicion
+from src.interfaz import CARPETA_WEB, router
+from src.tmdb import crear_servicio_tmdb
 
 CARPETA_PROCESADOS = Path(__file__).resolve().parent / "datos/procesados"
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
@@ -18,6 +21,8 @@ ADVERTENCIA_SCORE = "Promedio descriptivo, no evidencia de calidad ni preferenci
 async def ciclo_vida(app: FastAPI):
     catalogo = pd.read_parquet(CARPETA_PROCESADOS / "catalogo.parquet")
     app.state.catalogo = catalogo
+    app.state.posiciones_por_id = {identificador: posicion for posicion, identificador in enumerate(catalogo.id)}
+    app.state.tmdb = crear_servicio_tmdb()
     app.state.umbral_votos = json.loads((CARPETA_PROCESADOS / "configuracion.json").read_text(encoding="utf-8"))["umbral_votos"]
     app.state.vectorizador, app.state.matriz_tfidf = entrenar_representacion(catalogo)
     app.state.indices_personas = {}
@@ -28,10 +33,15 @@ async def ciclo_vida(app: FastAPI):
                 for nombre in {normalizar(nombre) for nombre in nombres}:
                     indice_personas.setdefault(nombre, []).append(posicion)
         app.state.indices_personas[campo] = indice_personas
-    yield
+    try:
+        yield
+    finally:
+        await app.state.tmdb["cliente"].aclose()
 
 
 app = FastAPI(title="Catálogos de streaming y recomendaciones", version="1.0.0", lifespan=ciclo_vida)
+app.include_router(router)
+app.mount("/static", StaticFiles(directory=CARPETA_WEB), name="static")
 
 
 def buscar_titulos(request: Request, titulo: str):

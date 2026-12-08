@@ -6,6 +6,8 @@ Proyecto final de Práctica Profesional: integración de cuatro catálogos de st
 
 **API pública:** [documentación interactiva](https://final-practica-profesional.onrender.com/docs) · [estado del servicio](https://final-practica-profesional.onrender.com/).
 
+**Interfaz visual:** [Plano: explorar películas y series](https://final-practica-profesional.onrender.com/explorar).
+
 ## 1. Resultado y alcance
 
 | Verificación | Resultado |
@@ -198,7 +200,42 @@ Para descripción + géneros, el IC95% bootstrap pareado por consulta de la mejo
 
 La matriz TF-IDF de contenido tiene 22.998 × 40.018 posiciones, 478.734 valores no nulos y ocupa **3,92 MB** en buffers. Una matriz completa float32 de similitudes requeriría **2,12 GB** solo para sus valores. La medición local del proceso con TestClient se conserva en `docs/medicion_local.json`; no equivale a medir memoria en Render.
 
-## 9. Pruebas y comprobaciones
+## 9. Interfaz visual y TMDB
+
+`/explorar` presenta un catálogo navegable con búsqueda por título, filtros por plataforma y tipo, paginación, fichas con descripción y cinco recomendaciones. Se utiliza HTML, CSS y JavaScript sin un proceso adicional de compilación, servido por el mismo FastAPI en Render.
+
+La interfaz consulta estos endpoints adicionales:
+
+| Ruta | Uso |
+| --- | --- |
+| `/api/catalogo` | Búsqueda parcial normalizada, filtros y páginas de 12 entradas |
+| `/api/filmaciones/{identificador}` | Ficha de una entrada concreta por ID de plataforma |
+| `/api/filmaciones/{identificador}/recomendaciones` | Cinco recomendaciones con sus IDs y fichas |
+| `/api/filmaciones/{identificador}/tmdb` | Póster, fondo, logo y sinopsis adicionales cuando existe una coincidencia verificable |
+
+El enriquecimiento **no modifica** el Parquet, la ETL, los promedios académicos ni el modelo. Las descripciones originales siguen disponibles cuando TMDB no está configurado o falla. Los pósteres ausentes muestran una portada tipográfica identificada como carátula no disponible; no se inventan imágenes ni se presentan respuestas simuladas como datos reales.
+
+### Configurar la credencial
+
+1. Crear una cuenta personal en [TMDB](https://www.themoviedb.org/signup) y solicitar acceso de desarrollador desde la sección API de la cuenta. La persona titular debe revisar y aceptar los términos de TMDB.
+2. En Render, abrir el servicio **final-practica-profesional → Environment → Edit** y añadir `TMDB_TOKEN` con el **API Read Access Token**. También se admite `TMDB_API_KEY` como alternativa; si se definen ambos, se utiliza el token. No pegar credenciales en chats, archivos versionados o JavaScript público.
+3. Guardar la variable y desplegar nuevamente. El token solo se envía desde el backend a la API oficial de TMDB. La interfaz nunca recibe la credencial.
+4. Abrir `/explorar`, buscar `Toy Story` y comprobar el póster y la sinopsis. `/api/filmaciones/ds1378/tmdb` muestra `estado=disponible` si se obtuvo una coincidencia; `sin_configurar`, `sin_coincidencia` o `no_disponible` describen los casos alternativos.
+
+Para ejecutar localmente, definir la variable en la sesión antes de iniciar Uvicorn. `.env.example` documenta los nombres; la aplicación **no carga archivos `.env` automáticamente**. Si se usa `Read-Host -AsSecureString` en PowerShell, convertir el valor únicamente para asignarlo a `$env:TMDB_TOKEN`, sin imprimirlo ni guardarlo en el historial. También puede configurarse desde las variables del entorno del IDE.
+
+### Correspondencia, caché y errores
+
+- Los IDs del trabajo (`ds1378`, etc.) son distintos de los IDs de TMDB. Se busca por tipo y título; una película requiere título original/traducido normalizado exacto y el mismo año. Ante ambigüedad no se asigna una carátula por popularidad.
+- Para series, se prefiere año de primera emisión coincidente. Si el nombre exacto es único se permite otro año, porque `release_year` del catálogo puede indicar una temporada posterior (por ejemplo, Stranger Things figura como 2019).
+- Se solicita español de Argentina. El logo puede ser español, inglés o sin idioma según disponibilidad. La falta de logo no impide mostrar póster y sinopsis. Una descripción vacía mantiene el texto académico.
+- Caché en memoria limitada a **512 entradas**: resultados 24 horas, sin coincidencia una hora, fallos un minuto. Se pierde al reiniciar o suspender la instancia. No se descargan imágenes al servidor; se entregan sus URL oficiales.
+- Se limitan a cuatro las consultas concurrentes al proveedor. Los errores de credencial o límite (`401`, `403`, `429`) introducen una pausa de un minuto antes de nuevas solicitudes. Los tiempos de espera y respuestas inválidas no interrumpen las fichas del catálogo.
+- La atribución, el logo oficial y el aviso requerido aparecen en **Acerca de los datos**. Fuentes: [autenticación](https://developer.themoviedb.org/docs/authentication-application), [búsqueda de películas](https://developer.themoviedb.org/reference/search-movie), [imágenes](https://developer.themoviedb.org/reference/movie-images), [atribución](https://www.themoviedb.org/about/logos-attribution).
+
+**Estado de la integración:** código implementado y probado con respuestas sintéticas controladas; falta que el titular cree su cuenta y configure la credencial para verificar llamadas reales. La web puede utilizarse mientras tanto con el catálogo original.
+
+## 10. Pruebas y comprobaciones
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
@@ -206,13 +243,13 @@ La matriz TF-IDF de contenido tiene 22.998 × 40.018 posiciones, 478.734 valores
 .\.venv\Scripts\python.exe -X utf8 scripts/verificar_local.py
 ```
 
-Se verificaron **15 pruebas**: conciliación, correcciones de duración, muestra de deduplicación, normalización de tildes, todos los títulos coincidentes, umbral, búsquedas exactas de personas y directores múltiples, faltantes serializables, errores, recomendaciones únicas y ordenadas. Las pruebas de fuentes originales requieren los CSV locales y la tabla intermedia; las de API utilizan el catálogo incluido. La verificación HTTP inicia Uvicorn en un puerto local libre, comprueba diez consultas y `/docs`/`openapi.json`, y detiene el proceso al terminar.
+Se verificaron **26 pruebas**: 15 de la entrega original (conciliación, correcciones de duración, muestra de deduplicación, normalización, umbral, personas y recomendaciones) y 11 de interfaz/TMDB (búsqueda, filtros, paginación, fichas, correspondencia de remakes y series, caché y errores de proveedor). Los casos de TMDB utilizan `MockTransport` y no requieren credenciales ni hacen llamadas externas. Las pruebas de fuentes originales requieren los CSV locales y la tabla intermedia; las de API utilizan el catálogo incluido. La verificación HTTP inicia Uvicorn en un puerto local libre, comprueba diez consultas y `/docs`/`openapi.json`, y detiene el proceso al terminar.
 
 Los tres notebooks fueron ejecutados completos y guardados con resultados. Las figuras se incluyen en `docs/figuras/`. La versión de Starlette instalada emite una advertencia de deprecación de `httpx` en TestClient; las pruebas pasan y las peticiones HTTP reales también se verificaron.
 
-## 10. Despliegue público verificado
+## 11. Despliegue público verificado
 
-Servicio publicado el **7 de diciembre de 2026** en el plan **Free** de Render, con Python 3.14.0, a partir del commit `d5b961cf78bb6d46b52d3d8fd728ddd4ed5e4406` de `main`. La actualización posterior de documentación agrega la URL y la evidencia pública, sin cambiar el código desplegado.
+Servicio publicado el **7 de diciembre de 2026** en el plan **Free** de Render, con Python 3.14.0. La versión inicial se desplegó desde `d5b961cf78bb6d46b52d3d8fd728ddd4ed5e4406`; la interfaz y TMDB se agregaron posteriormente en `main`.
 
 - [API y Swagger UI](https://final-practica-profesional.onrender.com/docs).
 - [Recomendación de ejemplo](https://final-practica-profesional.onrender.com/recomendacion/Toy%20Story).

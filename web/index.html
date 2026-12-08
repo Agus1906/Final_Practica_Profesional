@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101211">
+  <meta name="description" content="Explorá películas y series de cuatro catálogos y descubrí historias similares.">
+  <title>Plano — Historias para descubrir</title>
+  <link rel="stylesheet" href="/static/estilos.css">
+  <script src="/static/catalogo.js" defer></script>
+</head>
+<body>
+  <a class="salto" href="#catalogo">Ir al catálogo</a>
+  <header class="cabecera">
+    <a class="marca" href="/explorar" aria-label="Plano, inicio"><span class="isotipo" aria-hidden="true">p.</span>plano<span class="punto">.</span></a>
+    <nav aria-label="Principal"><a class="nav-activa" href="#catalogo">Explorar</a><a href="/docs">Ver API</a><a href="#creditos">Acerca de</a></nav>
+    <span class="etiqueta-proyecto">UN CATÁLOGO DE HISTORIAS</span>
+  </header>
+  <main>
+    <section class="presentacion" aria-labelledby="titulo-principal">
+      <div class="texto-presentacion"><p class="sobre-titulo"><span></span>PELÍCULAS · SERIES · DESCUBRIMIENTOS</p>
+        <h1 id="titulo-principal">Tu próxima historia<br>empieza <em>acá.</em></h1>
+        <p class="introduccion">Cuatro catálogos. Miles de formas de viajar.<br>Encontrá un título que te guste y descubrí qué ver después.</p>
+        <a class="boton-principal" href="#catalogo">Explorar el catálogo</a>
+        <div class="plataformas-presentacion" aria-label="Catálogos incluidos"><span>NETFLIX</span><span>prime video</span><span>hulu</span><span>Disney+</span></div>
+      </div>
+      <div class="escena" aria-hidden="true"><span class="escena-grano"></span><div class="orbita orbita-uno"></div><div class="orbita orbita-dos"></div><div class="fotograma"><span class="fotograma-borde">PLANO / ARCHIVO DE HISTORIAS</span><span class="numero-fotograma">01</span><span class="simbolo-reproducir"></span><span class="frase-fotograma">Siempre hay<br>otra historia.</span><span class="pie-fotograma">DALE LUGAR A LA CURIOSIDAD</span></div><span class="coordenada">CINE & SERIES<br>UNA NUEVA PERSPECTIVA</span></div>
+    </section>
+    <section class="seccion-catalogo" id="catalogo" aria-labelledby="titulo-catalogo">
+      <div class="encabezado-seccion"><div><p class="sobre-titulo">ENCONTRÁ TU PRÓXIMO FAVORITO</p><h2 id="titulo-catalogo">Un mundo por explorar<span>.</span></h2></div><span id="cantidad-catalogo" class="cantidad">Cargando catálogo…</span></div>
+      <form id="filtros" class="filtros" role="search">
+        <div class="buscador"><label for="buscar" class="solo-lectores">Buscar por título</label><span aria-hidden="true">⌕</span><input id="buscar" name="buscar" type="search" placeholder="Buscá una película o serie…" maxlength="120" autocomplete="off"><button type="submit">Buscar</button></div>
+        <div class="selector"><label for="plataforma" class="solo-lectores">Plataforma</label><select id="plataforma" name="plataforma"><option value="">Todas las plataformas</option><option value="netflix">Netflix</option><option value="amazon_prime">Amazon Prime</option><option value="hulu">Hulu</option><option value="disney_plus">Disney+</option></select></div>
+        <div class="selector selector-tipo"><label for="tipo" class="solo-lectores">Tipo de título</label><select id="tipo" name="tipo"><option value="">Películas y series</option><option value="Movie">Películas</option><option value="TV Show">Series</option></select></div>
+      </form>
+      <div id="estado" role="status" aria-live="polite" class="estado">Estamos preparando las historias.</div>
+      <div id="grilla" class="grilla" aria-busy="true"></div>
+      <div class="paginacion"><button id="anterior" type="button" disabled>Anterior</button><span id="pagina-actual">Página 1</span><button id="siguiente" type="button" disabled>Siguiente</button></div>
+    </section>
+    <section class="nota-editorial"><span class="nota-signo" aria-hidden="true">✳</span><div><h2>Si te gustó esa, hay más por descubrir.</h2><p>Abrí una ficha para encontrar cinco títulos con descripciones y géneros similares. Una invitación a explorar, sin depender de un ranking.</p></div></section>
+  </main>
+  <footer id="creditos"><div class="pie-marca"><a class="marca" href="/explorar">plano<span class="punto">.</span></a><p>Un proyecto de Práctica Profesional.<br>Catálogos de referencia; no indica disponibilidad actual.</p></div><div class="creditos"><p><strong>Acerca de los datos</strong></p><p>Las valoraciones son descriptivas y provienen del conjunto académico. Las imágenes y sinopsis adicionales se obtienen de <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a> cuando están disponibles.</p><p class="atribucion">This product uses the TMDB API but is not endorsed or certified by TMDB.</p><a id="credito-tmdb" href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" aria-label="The Movie Database"><img id="logo-tmdb" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg" alt="TMDB" width="110" height="20"></a></div></footer>
+  <dialog id="detalle" aria-labelledby="detalle-titulo"><button id="cerrar-detalle" class="cerrar" aria-label="Cerrar ficha" type="button">×</button><div id="contenido-detalle"></div></dialog>
+  <template id="tarjeta-template"><article class="tarjeta"><button class="abrir-ficha" type="button"><div class="portada"><div class="portada-respaldo"><span class="marca-portada">PLANO / SELECCIÓN</span><span class="titulo-portada"></span><span class="sin-portada">Carátula no disponible</span></div><img class="poster" loading="lazy" decoding="async" alt="" hidden><span class="insignia-plataforma"></span><span class="abrir-etiqueta">Ver historia</span></div><div class="informacion-tarjeta"><h3></h3><p class="metadatos"></p></div></button></article></template>
+</body>
+</html>
