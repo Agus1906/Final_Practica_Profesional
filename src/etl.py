@@ -27,8 +27,10 @@ def transformar_catalogos(carpeta_originales: Path):
         auditoria["fuentes"][ruta_catalogo.name] = hashlib.sha256(ruta_catalogo.read_bytes()).hexdigest()
         auditoria["filas_plataforma"][plataforma] = len(catalogo)
         catalogo["id"] = prefijo + catalogo.pop("show_id").astype(str)
+        # Los prefijos distinguen IDs que se repiten entre plataformas.
         catalogo["plataforma"] = plataforma
         duracion_en_rating = catalogo["rating"].astype("string").str.fullmatch(r"\d+\s+(?:min|Seasons?)", na=False)
+        # Algunas fuentes guardan la duración en el campo de clasificación.
         conflictos = duracion_en_rating & catalogo["duration"].notna()
         if conflictos.any():
             raise ValueError(f"Duraciones en conflicto en {plataforma}: {catalogo.loc[conflictos, 'id'].tolist()}")
@@ -79,6 +81,7 @@ def depurar_valoraciones(carpeta_originales: Path, ids_catalogo: set, auditoria:
     auditoria["pares_distintos_repetidos"] = int(valoraciones.loc[valoraciones.duplicated(["userId", "movieId"], keep=False), ["userId", "movieId"]].drop_duplicates().shape[0])
     auditoria["empates_timestamp_conflictivos"] = int((valoraciones.groupby(["userId", "movieId", "timestamp"])["rating"].nunique() > 1).sum())
     valoraciones = valoraciones.sort_values("timestamp", kind="stable").drop_duplicates(["userId", "movieId"], keep="last")
+    # Se conserva el voto más reciente; en empates, la última fila de origen.
     auditoria["valoraciones_depuradas"] = len(valoraciones)
     auditoria["valoraciones_eliminadas"] = auditoria["valoraciones_originales"] - len(valoraciones)
     return valoraciones.reset_index(drop=True)
@@ -93,6 +96,7 @@ def ejecutar_etl(carpeta_originales=RAIZ / "datos/originales"):
     valoraciones = depurar_valoraciones(Path(carpeta_originales), set(catalogo["id"]), auditoria)
     agregadas = valoraciones.groupby("movieId").agg(vote_count=("rating", "size"), score=("rating", "mean")).rename_axis("id").reset_index()
     catalogo = catalogo.merge(agregadas, on="id", how="left", validate="one_to_one")
+    # El left join conserva también los títulos que no tienen valoraciones.
     catalogo["vote_count"] = catalogo["vote_count"].fillna(0).astype("int32")
     catalogo["titulo_normalizado"] = catalogo["title"].map(normalizar)
     auditoria["titulos_sin_valoraciones"] = int(catalogo["score"].isna().sum())
@@ -100,6 +104,7 @@ def ejecutar_etl(carpeta_originales=RAIZ / "datos/originales"):
     catalogo.to_parquet(carpeta_procesados / "catalogo.parquet", index=False)
     agregadas.to_parquet(carpeta_procesados / "valoraciones_agregadas.parquet", index=False)
     valoraciones.to_parquet(carpeta_intermedios / "valoraciones_depuradas.parquet", index=False)
+    # La API usa los agregados; los votos individuales quedan para el análisis.
     (carpeta_procesados / "auditoria_etl.json").write_text(json.dumps(auditoria, indent=2, ensure_ascii=False), encoding="utf-8")
     return catalogo, valoraciones, auditoria
 

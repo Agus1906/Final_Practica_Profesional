@@ -20,9 +20,11 @@ def analizar_variabilidad(valoraciones, repeticiones=40, semilla=42):
     varianza_global = puntuaciones.var(ddof=1)
     medias_usuario = valoraciones.groupby("userId")["rating"].transform("mean").to_numpy()
     residuos = puntuaciones - medias_usuario
+    # Centrar por usuario reduce el efecto de usar escalas personales distintas.
     medias_residuales = np.bincount(codigos_titulos, weights=residuos) / cantidades
     dispersiones_azar = []
     for _ in range(repeticiones):
+        # Se mezclan las puntuaciones conservando la cantidad de votos por título.
         promedios_permutados = np.bincount(codigos_titulos, weights=generador.permutation(puntuaciones)) / cantidades
         dispersiones_azar.append(float(promedios_permutados.std(ddof=1)))
     resumen_usuarios = valoraciones.groupby("userId")["rating"].agg(["mean", "size"])
@@ -50,6 +52,7 @@ def explorar_colaborativo(catalogo, valoraciones):
     codigos_usuarios, _ = pd.factorize(valoraciones["userId"], sort=True)
     posiciones_titulos = pd.Index(catalogo["id"]).get_indexer(valoraciones["movieId"])
     preferencias = valoraciones["rating"] - valoraciones.groupby("userId")["rating"].transform("mean")
+    # La matriz dispersa guarda solo los valores no nulos para ahorrar memoria.
     matriz_colaborativa = csr_matrix((preferencias.to_numpy(dtype=np.float32), (posiciones_titulos, codigos_usuarios)), shape=(len(catalogo), int(codigos_usuarios.max()) + 1))
     matriz_colaborativa.eliminate_zeros()
     return normalize(matriz_colaborativa, axis=1)
@@ -74,6 +77,7 @@ def evaluar_enfoques(catalogo, valoraciones, muestra=200, semilla=42):
     for enfoque, evaluacion in evaluaciones.groupby("enfoque"):
         generador = np.random.default_rng(semilla)
         diferencias = (evaluacion["contenido"] - evaluacion["azar"]).to_numpy()
+        # El bootstrap estima la incertidumbre remuestreando los títulos evaluados.
         remuestreos = generador.choice(diferencias, (2000, len(diferencias)), replace=True).mean(axis=1)
         resumen[enfoque] = {"coincidencia_genero": float(evaluacion["contenido"].mean()), "azar": float(evaluacion["azar"].mean()), "diferencia": float(diferencias.mean()), "ic95_diferencia_bootstrap_titulos": np.quantile(remuestreos, [.025, .975]).tolist()}
     carpeta = RAIZ / "datos/procesados"

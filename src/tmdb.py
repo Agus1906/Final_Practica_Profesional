@@ -64,6 +64,7 @@ def guardar_cache(servicio, identificador, ficha, segundos):
     servicio["cache"][identificador] = (monotonic() + segundos, ficha)
     servicio["cache"].move_to_end(identificador)
     while len(servicio["cache"]) > 512:
+        # Se retira la entrada menos usada cuando la caché alcanza su límite.
         servicio["cache"].popitem(last=False)
     return ficha
 
@@ -77,6 +78,7 @@ async def obtener_ficha_tmdb(filmacion, servicio):
     if ficha_cache is not None:
         return ficha_cache
     async with servicio["semaforo"]:
+        # Otra consulta pudo completar la ficha mientras esperábamos un turno.
         ficha_cache = consultar_cache(servicio, identificador)
         if ficha_cache is not None:
             return ficha_cache
@@ -109,6 +111,7 @@ async def obtener_ficha_tmdb(filmacion, servicio):
             return guardar_cache(servicio, identificador, ficha, 86400)
         except httpx.HTTPStatusError as error_http:
             if error_http.response.status_code in [401, 403, 429]:
+                # Una pausa evita insistir con credenciales inválidas o límites activos.
                 servicio["reintentar_desde"] = monotonic() + 60
         except (httpx.RequestError, ValueError, AttributeError, TypeError):
             pass
