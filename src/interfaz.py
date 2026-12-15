@@ -57,13 +57,13 @@ def listar_catalogo(request: Request, response: Response, buscar: str = Query(""
     posiciones = list(seleccion.index)
     if consulta:
         exactas = set(seleccion.index[request.app.state.titulos_compactos.loc[seleccion.index] == consulta_compacta])
-        # Primero se muestran las coincidencias exactas y luego las parciales.
+        # Si el texto coincide con un título completo, lo mostramos primero.
         posiciones = [posicion for posicion in posiciones if posicion in exactas] + [posicion for posicion in posiciones if posicion not in exactas]
     if not consulta:
         destacadas = [request.app.state.posiciones_por_id[identificador] for identificador in DESTACADAS if identificador in request.app.state.posiciones_por_id and request.app.state.posiciones_por_id[identificador] in seleccion.index]
         posiciones = destacadas + [posicion for posicion in posiciones if posicion not in destacadas]
     inicio = (pagina - 1) * 12
-    # Solo se envían doce fichas por página para limitar el tamaño de la respuesta.
+    # Mandamos 12 títulos por página para no cargar todo el catálogo de golpe.
     response.headers["Cache-Control"] = "public, max-age=30"
     return {"titulos": [serializar_filmacion(catalogo.iloc[posicion]) for posicion in posiciones[inicio:inicio + 12]], "total": len(posiciones), "pagina": pagina, "paginas": (len(posiciones) + 11) // 12, "tmdb_configurado": request.app.state.tmdb["configurado"]}
 

@@ -19,7 +19,7 @@ ADVERTENCIA_SCORE = "Promedio descriptivo, no evidencia de calidad ni preferenci
 
 @asynccontextmanager
 async def ciclo_vida(app: FastAPI):
-    # Se cargan una vez al arrancar y se reutilizan en todas las consultas.
+    # Cargamos los datos al iniciar para no leer los archivos en cada consulta.
     catalogo = pd.read_parquet(CARPETA_PROCESADOS / "catalogo.parquet")
     app.state.catalogo = catalogo
     app.state.titulos_compactos = catalogo.titulo_normalizado.str.replace(r"\s+", "", regex=True)
@@ -28,7 +28,7 @@ async def ciclo_vida(app: FastAPI):
     app.state.umbral_votos = json.loads((CARPETA_PROCESADOS / "configuracion.json").read_text(encoding="utf-8"))["umbral_votos"]
     app.state.matriz_tfidf = cargar_representacion(catalogo, CARPETA_PROCESADOS)
     app.state.indices_personas = {}
-    # El índice evita recorrer todo el catálogo al buscar un actor o director.
+    # Armamos un índice por persona para acelerar las búsquedas de actores y directores.
     for campo in ["cast", "director"]:
         indice_personas = {}
         for posicion, nombres in enumerate(catalogo[campo]):
@@ -123,7 +123,7 @@ def votos_titulo(titulo: str, request: Request):
 @app.get("/get_actor/{nombre_actor}")
 def get_actor(nombre_actor: str, request: Request):
     filmaciones = buscar_persona(request, "cast", nombre_actor)
-    # Cada título pesa lo mismo en la media, independientemente de sus votos.
+    # Promediamos por título: uno con más votos no tiene más peso que los demás.
     promedio = score_serializable(filmaciones["score"].mean())
     return {"mensaje": f"El actor {nombre_actor.strip()} ha participado en {len(filmaciones)} títulos, con un score promedio de {promedio} por título", "actor": nombre_actor.strip(), "cantidad_titulos": len(filmaciones), "score_promedio": promedio, "titulos_con_valoraciones": int(filmaciones["score"].notna().sum()), "cobertura": "Solo participaciones registradas en cast. Hulu casi no registra elenco; los faltantes no implican ausencia de participación."}
 

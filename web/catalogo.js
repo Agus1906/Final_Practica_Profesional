@@ -18,7 +18,7 @@ const cacheTmdb = leerCacheTmdb();
 let almacenamientoDisponible = true;
 
 function leerCacheTmdb() {
-  // Se recuperan solo fichas vigentes; una caché dañada no impide abrir la web.
+  // Recuperamos las fichas que no vencieron. Si lo guardado está dañado, la web puede seguir.
   try {
     const guardadas = JSON.parse(localStorage.getItem('plano.tmdb.v1') || '[]');
     return new Map(Array.isArray(guardadas) ? guardadas.filter(([identificador, registro]) => typeof identificador === 'string' && registro?.vence > Date.now() && registro.ficha?.estado === 'disponible').slice(-100) : []);
@@ -30,7 +30,7 @@ function leerCacheTmdb() {
 function consultarFichaTmdb(identificador) {
   const guardada = cacheTmdb.get(identificador);
   if (guardada?.vence > Date.now()) return Promise.resolve(guardada.ficha);
-  // Las consultas simultáneas de una misma ficha comparten la solicitud.
+  // Si ya estamos pidiendo esta ficha, usamos esa misma consulta para no repetirla.
   if (solicitudesTmdb.has(identificador)) return solicitudesTmdb.get(identificador);
   const consulta = consultarApi(`/api/filmaciones/${identificador}/tmdb`).then(ficha => {
     if (ficha.estado === 'disponible') {
@@ -48,7 +48,7 @@ function consultarFichaTmdb(identificador) {
 }
 
 function consultarRecomendaciones(identificador) {
-  // Se reutilizan los resultados al volver a abrir una película.
+  // Guardamos las recomendaciones para no pedirlas otra vez al reabrir el título.
   if (!cacheRecomendaciones.has(identificador)) {
     const consulta = consultarApi(`/api/filmaciones/${identificador}/recomendaciones`).catch(errorConsulta => {
       cacheRecomendaciones.delete(identificador);

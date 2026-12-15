@@ -46,7 +46,7 @@ def elegir_coincidencia(filmacion, candidatas):
     if len(mismo_anio) == 1:
         return mismo_anio[0]
     if not es_pelicula and len(coincidencias) == 1:
-        # El año del catálogo puede representar la última temporada, no el estreno de la serie.
+        # En las series, el año del catálogo puede ser el de la última temporada.
         return coincidencias[0]
     return None
 
@@ -64,7 +64,7 @@ def guardar_cache(servicio, identificador, ficha, segundos):
     servicio["cache"][identificador] = (monotonic() + segundos, ficha)
     servicio["cache"].move_to_end(identificador)
     while len(servicio["cache"]) > 512:
-        # Se retira la entrada menos usada cuando la caché alcanza su límite.
+        # Si pasamos las 512 fichas, quitamos la que lleva más tiempo sin consultarse.
         servicio["cache"].popitem(last=False)
     return ficha
 
@@ -78,7 +78,7 @@ async def obtener_ficha_tmdb(filmacion, servicio):
     if ficha_cache is not None:
         return ficha_cache
     async with servicio["semaforo"]:
-        # Otra consulta pudo completar la ficha mientras esperábamos un turno.
+        # Revisamos de nuevo: otra consulta pudo guardar la ficha mientras esperábamos.
         ficha_cache = consultar_cache(servicio, identificador)
         if ficha_cache is not None:
             return ficha_cache
@@ -111,7 +111,7 @@ async def obtener_ficha_tmdb(filmacion, servicio):
             return guardar_cache(servicio, identificador, ficha, 86400)
         except httpx.HTTPStatusError as error_http:
             if error_http.response.status_code in [401, 403, 429]:
-                # Una pausa evita insistir con credenciales inválidas o límites activos.
+                # Esperamos un minuto si TMDB rechaza las credenciales o limita las consultas.
                 servicio["reintentar_desde"] = monotonic() + 60
         except (httpx.RequestError, ValueError, AttributeError, TypeError):
             pass

@@ -14,7 +14,7 @@ def entrenar_representacion(catalogo, incluir_generos=True):
         generos = catalogo["listed_in"].map(lambda valores: " ".join(valores) if valores is not None else "")
         textos = textos + " " + generos
     vectorizador = TfidfVectorizer(stop_words="english", dtype=np.float32)
-    # El catálogo está mayormente en inglés; se descartan palabras comunes.
+    # Quitamos palabras comunes del inglés porque la mayoría de las descripciones están en ese idioma.
     matriz_tfidf = vectorizador.fit_transform(textos)
     return vectorizador, matriz_tfidf
 
@@ -26,7 +26,7 @@ def cargar_representacion(catalogo, carpeta_procesados):
         manifesto = json.loads(ruta_manifesto.read_text(encoding="utf-8"))
         hash_catalogo = hashlib.sha256((carpeta_procesados / "catalogo.parquet").read_bytes()).hexdigest()
         if manifesto["sha256_catalogo"] == hash_catalogo:
-            # La matriz preparada solo sirve si corresponde al mismo catálogo.
+            # Si cambió el catálogo, hay que volver a generar la matriz.
             matriz = load_npz(ruta_matriz)
             if matriz.shape[0] != len(catalogo):
                 raise ValueError("La representación TF-IDF no coincide con el catálogo")
@@ -35,12 +35,12 @@ def cargar_representacion(catalogo, carpeta_procesados):
 
 
 def recomendar_posicion(catalogo, matriz_tfidf, posicion, cantidad=5):
-    # Con vectores normalizados, el producto equivale a la similitud del coseno.
+    # TF-IDF ya normaliza los vectores, así que este producto calcula la similitud coseno.
     similitudes = (matriz_tfidf[posicion] @ matriz_tfidf.T).toarray().ravel()
     orden = np.argsort(-similitudes, kind="stable")
     titulo_consultado = catalogo.iloc[posicion]["titulo_normalizado"]
     titulos_elegidos = {titulo_consultado}
-    # Se excluyen el título consultado y los nombres repetidos entre plataformas.
+    # Evitamos recomendar el mismo título, aunque figure en otra plataforma.
     recomendaciones = []
     for indice in orden:
         titulo = catalogo.iloc[int(indice)]["titulo_normalizado"]
