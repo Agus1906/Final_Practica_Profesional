@@ -8,7 +8,12 @@ import httpx
 from src.comun import normalizar
 
 
+# Cliente asíncrono opcional de TMDB: aporta solo pósters, logos y sinopsis visuales con caché LRU.
+# No interviene en el cálculo de scores ni en las recomendaciones del proyecto.
+
+
 def crear_servicio_tmdb():
+    # Inicializa el cliente HTTP reutilizable, el caché en memoria y el límite de concurrencia.
     token = os.environ.get("TMDB_TOKEN", "").strip()
     clave = os.environ.get("TMDB_API_KEY", "").strip()
     return {
@@ -27,12 +32,14 @@ def crear_servicio_tmdb():
 
 
 def imagen_tmdb(ruta_imagen, tamano="w500"):
+    # Valida la ruta relativa devuelta por TMDB antes de armar la URL pública de la imagen.
     if not isinstance(ruta_imagen, str) or not ruta_imagen.startswith("/") or ".." in ruta_imagen:
         return None
     return f"https://image.tmdb.org/t/p/{tamano}{ruta_imagen}"
 
 
 def elegir_coincidencia(filmacion, candidatas):
+    # Empareja por título normalizado y año de estreno para no confundir remakes u obras homónimas.
     es_pelicula = filmacion["type"] == "Movie"
     campos_nombre = ["title", "original_title"] if es_pelicula else ["name", "original_name"]
     titulo_buscado = normalizar(filmacion["title"])
@@ -52,6 +59,7 @@ def elegir_coincidencia(filmacion, candidatas):
 
 
 def consultar_cache(servicio, identificador):
+    # Devuelve la ficha cacheada si sigue vigente y actualiza su orden LRU.
     almacenada = servicio["cache"].get(identificador)
     if almacenada and almacenada[0] > monotonic():
         servicio["cache"].move_to_end(identificador)
@@ -61,6 +69,7 @@ def consultar_cache(servicio, identificador):
 
 
 def guardar_cache(servicio, identificador, ficha, segundos):
+    # Almacena la ficha con expiración TTL y tope de 512 entradas en memoria.
     servicio["cache"][identificador] = (monotonic() + segundos, ficha)
     servicio["cache"].move_to_end(identificador)
     while len(servicio["cache"]) > 512:
@@ -70,6 +79,7 @@ def guardar_cache(servicio, identificador, ficha, segundos):
 
 
 async def obtener_ficha_tmdb(filmacion, servicio):
+    # Consulta TMDB de forma segura ante fallos o falta de credenciales sin afectar el resto de la API.
     ficha_vacia = {"estado": "sin_configurar", "tmdb_id": None, "poster": None, "fondo": None, "logo": None, "sinopsis": None, "url_tmdb": None}
     if not servicio["configurado"]:
         return ficha_vacia

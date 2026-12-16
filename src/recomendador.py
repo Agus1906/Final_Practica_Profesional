@@ -7,6 +7,7 @@ from src.comun import normalizar
 
 
 def entrenar_representacion(catalogo, incluir_generos=True):
+    # Vectoriza descripciones (y opcionalmente géneros) con TF-IDF en float32 para reducir RAM.
     from sklearn.feature_extraction.text import TfidfVectorizer
 
     textos = catalogo["description"].fillna("")
@@ -20,6 +21,7 @@ def entrenar_representacion(catalogo, incluir_generos=True):
 
 
 def cargar_representacion(catalogo, carpeta_procesados):
+    # Carga la matriz TF-IDF precalculada si coincide su hash SHA-256 con catalogo.parquet; si no, la recalcula.
     ruta_matriz = carpeta_procesados / "tfidf_contenido.npz"
     ruta_manifesto = carpeta_procesados / "tfidf_contenido.json"
     if ruta_matriz.exists() and ruta_manifesto.exists():
@@ -35,6 +37,7 @@ def cargar_representacion(catalogo, carpeta_procesados):
 
 
 def recomendar_posicion(catalogo, matriz_tfidf, posicion, cantidad=5):
+    # Calcula similitudes bajo demanda solo para la fila consultada para evitar una matriz de >2 GB en Render.
     # TF-IDF ya normaliza los vectores, así que este producto calcula la similitud coseno.
     similitudes = (matriz_tfidf[posicion] @ matriz_tfidf.T).toarray().ravel()
     orden = np.argsort(-similitudes, kind="stable")
@@ -54,6 +57,7 @@ def recomendar_posicion(catalogo, matriz_tfidf, posicion, cantidad=5):
 
 
 def evaluar_recomendador(catalogo, matriz_tfidf, posiciones, semilla=42):
+    # Mide en una muestra de títulos qué proporción de recomendaciones comparte al menos un género vs. 5 títulos al azar.
     generador = np.random.default_rng(semilla)
     generos = [set(normalizar(genero) for genero in valores) if valores is not None else set() for valores in catalogo["listed_in"]]
     resultados = []

@@ -9,11 +9,13 @@ from src.comun import normalizar
 
 @pytest.fixture(scope="module")
 def cliente():
+    # Levanta la API con su lifespan una sola vez para toda la suite de pruebas.
     with TestClient(app) as cliente_api:
         yield cliente_api
 
 
 def test_conciliacion_catalogo(cliente):
+    # Verifica los totales esperados de títulos, IDs únicos y votos depurados.
     catalogo = app.state.catalogo
     assert len(catalogo) == 22998
     assert catalogo.id.is_unique
@@ -21,6 +23,7 @@ def test_conciliacion_catalogo(cliente):
 
 
 def test_calendario_y_normalizacion(cliente):
+    # Comprueba normalización de tildes/espacios y consistencia de sumas mensuales/diarias.
     catalogo = app.state.catalogo
     respuesta = cliente.get("/cantidad_filmaciones_dia/ MIÉRCOLES ")
     assert respuesta.status_code == 200
@@ -31,15 +34,18 @@ def test_calendario_y_normalizacion(cliente):
 
 @pytest.mark.parametrize("ruta", ["/cantidad_filmaciones_mes/13", "/cantidad_filmaciones_dia/enero"])
 def test_calendario_invalido(cliente, ruta):
+    # Valida respuesta HTTP 422 ante meses o días inválidos.
     assert cliente.get(ruta).status_code == 422
 
 
 @pytest.mark.parametrize("ruta", ["score_titulo", "votos_titulo", "get_actor", "get_director", "recomendacion"])
 def test_inexistentes(cliente, ruta):
+    # Valida respuesta HTTP 404 cuando el recurso solicitado no existe en el catálogo.
     assert cliente.get(f"/{ruta}/zzzz_sin_coincidencias_999").status_code == 404
 
 
 def test_titulos_duplicados_y_tildes(cliente):
+    # Verifica que títulos repetidos entre plataformas o consultados sin tilde devuelvan todas las coincidencias.
     catalogo = app.state.catalogo
     nombre_duplicado = catalogo[catalogo.titulo_normalizado.duplicated(keep=False)].iloc[0].titulo_normalizado
     respuesta = cliente.get(f"/score_titulo/ {nombre_duplicado.upper()} ")
@@ -50,6 +56,7 @@ def test_titulos_duplicados_y_tildes(cliente):
 
 
 def test_umbral_sin_filtrar_valores(cliente):
+    # Comprueba que votos_titulo oculte métricas debajo del umbral de 100 y las muestre al superarlo.
     catalogo = app.state.catalogo
     debajo = catalogo[catalogo.vote_count < app.state.umbral_votos].iloc[0]
     respuesta = cliente.get(f"/votos_titulo/{debajo.title}").json()
@@ -64,6 +71,7 @@ def test_umbral_sin_filtrar_valores(cliente):
 
 
 def test_personas_exactas_y_director_multiple(cliente):
+    # Verifica coincidencia exacta por persona (sin falsos positivos por subcadenas) y directores múltiples.
     catalogo = app.state.catalogo
     for campo, endpoint in [("cast", "get_actor"), ("director", "get_director")]:
         filmacion_multiple = next(filmacion for filmacion in catalogo.to_dict("records") if filmacion[campo] is not None and len(filmacion[campo]) > 1)
@@ -81,6 +89,7 @@ def test_personas_exactas_y_director_multiple(cliente):
 
 
 def test_recomendaciones_unicas_ordenadas_y_duplicadas(cliente):
+    # Comprueba que /recomendacion devuelva exactamente 5 títulos distintos, sin incluir la consulta y ordenados por similitud.
     catalogo = app.state.catalogo
     duplicado = catalogo[catalogo.titulo_normalizado.duplicated(keep=False)].iloc[0]
     respuesta = cliente.get(f"/recomendacion/{duplicado.title}")
@@ -94,6 +103,7 @@ def test_recomendaciones_unicas_ordenadas_y_duplicadas(cliente):
 
 
 def test_faltantes_sin_nan(cliente):
+    # Asegura que un score nulo no genere errores de serialización JSON (NaN -> None).
     catalogo = app.state.catalogo
     posicion = int(catalogo.index[catalogo.titulo_normalizado == "toy story"][0])
     score_original = catalogo.at[posicion, "score"]
@@ -111,6 +121,7 @@ def test_faltantes_sin_nan(cliente):
 
 
 def test_etl_correcciones_y_valoraciones():
+    # Contrasta los Parquet generados contra los CSV crudos (duraciones corregidas y último voto por timestamp).
     catalogo = pd.read_parquet("datos/procesados/catalogo.parquet")
     assert not catalogo.rating.astype("string").str.fullmatch(r"\d+\s+(min|Seasons?)", na=False).any()
     for plataforma, prefijo in [("hulu", "h"), ("netflix", "n")]:
