@@ -14,7 +14,7 @@ CAMPOS_MULTIPLES = ["director", "cast", "country", "listed_in"]
 
 def separar_valores(texto):
     # Convierte columnas multivaluadas separadas por coma en listas únicas preservando el orden.
-    # Si el dato falta, se mantiene None para evitar búsquedas falsas por subcadenas.
+    # Si el dato falta, devolvemos None; los valores presentes se separan en elementos completos.
     if pd.isna(texto):
         return None
     return list(dict.fromkeys(valor.strip() for valor in texto.split(",") if valor.strip()))

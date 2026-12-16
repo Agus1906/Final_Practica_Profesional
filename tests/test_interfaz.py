@@ -100,7 +100,7 @@ def test_coincidencia_no_confunde_remakes_ni_series():
 
 @pytest.mark.parametrize("fallo", [None, "imagenes", "401", "429", "timeout", "invalido"])
 def test_tmdb_cache_y_respaldo(monkeypatch, fallo):
-    # Simula respuestas y fallos HTTP de TMDB (MockTransport) validando caché LRU y pausa tras 401/429.
+    # Simula respuestas y fallos HTTP de TMDB (MockTransport) comprobando la reutilización de la caché y la pausa tras 401/429.
     monkeypatch.setenv("TMDB_TOKEN", "credencial_sintetica_solo_para_pruebas")
     peticiones = []
 

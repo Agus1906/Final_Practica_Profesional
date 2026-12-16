@@ -23,7 +23,7 @@ async def ciclo_vida(app: FastAPI):
     # Cargamos los datos al iniciar para no leer los archivos en cada consulta.
     catalogo = pd.read_parquet(CARPETA_PROCESADOS / "catalogo.parquet")
     app.state.catalogo = catalogo
-    # Precalculamos variantes e índices en memoria para responder rápido en Render sin gastar RAM extra.
+    # Precalculamos variantes e índices para acelerar las consultas; estas estructuras ocupan memoria.
     app.state.titulos_compactos = catalogo.titulo_normalizado.str.replace(r"\s+", "", regex=True)
     app.state.posiciones_por_id = {identificador: posicion for posicion, identificador in enumerate(catalogo.id)}
     app.state.tmdb = crear_servicio_tmdb()

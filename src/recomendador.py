@@ -21,7 +21,7 @@ def entrenar_representacion(catalogo, incluir_generos=True):
 
 
 def cargar_representacion(catalogo, carpeta_procesados):
-    # Carga la matriz TF-IDF precalculada si coincide su hash SHA-256 con catalogo.parquet; si no, la recalcula.
+    # Carga la matriz guardada si el hash del catálogo coincide con el registrado en el manifiesto; si no, la recalcula.
     ruta_matriz = carpeta_procesados / "tfidf_contenido.npz"
     ruta_manifesto = carpeta_procesados / "tfidf_contenido.json"
     if ruta_matriz.exists() and ruta_manifesto.exists():

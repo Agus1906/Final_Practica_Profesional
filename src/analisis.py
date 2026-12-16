@@ -62,7 +62,7 @@ def explorar_colaborativo(catalogo, valoraciones):
 
 
 def evaluar_enfoques(catalogo, valoraciones, muestra=200, semilla=42):
-    # Evalúa contenido (solo descripción, descripción + géneros) vs. colaborativo y azar sobre una muestra de 200 títulos.
+    # Evalúa contenido (solo descripción, descripción + géneros) vs. colaborativo y azar con una muestra configurable (200 por defecto).
     posiciones = np.random.default_rng(semilla).choice(len(catalogo), size=min(muestra, len(catalogo)), replace=False)
     evaluaciones = []
     memoria = {}
