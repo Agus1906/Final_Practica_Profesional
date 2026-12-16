@@ -13,17 +13,21 @@ CAMPOS_MULTIPLES = ["director", "cast", "country", "listed_in"]
 
 
 def separar_valores(texto):
+    # Convierte columnas multivaluadas separadas por coma en listas únicas preservando el orden.
+    # Si el dato falta, devolvemos None; los valores presentes se separan en elementos completos.
     if pd.isna(texto):
         return None
     return list(dict.fromkeys(valor.strip() for valor in texto.split(",") if valor.strip()))
 
 
 def transformar_catalogos(carpeta_originales: Path):
+    # Unifica los 4 CSV de streaming, corrige inconsistencias y genera el esquema limpio del catálogo.
     catalogos = []
     auditoria = {"fuentes": {}, "filas_plataforma": {}, "duraciones_reubicadas": {}}
     for plataforma, prefijo in PLATAFORMAS.items():
         ruta_catalogo = carpeta_originales / f"{plataforma}_titles.csv"
         catalogo = pd.read_csv(ruta_catalogo)
+        # Registramos el SHA-256 de cada CSV original para asegurar trazabilidad de la ETL.
         auditoria["fuentes"][ruta_catalogo.name] = hashlib.sha256(ruta_catalogo.read_bytes()).hexdigest()
         auditoria["filas_plataforma"][plataforma] = len(catalogo)
         catalogo["id"] = prefijo + catalogo.pop("show_id").astype(str)
@@ -37,6 +41,7 @@ def transformar_catalogos(carpeta_originales: Path):
         auditoria["duraciones_reubicadas"][plataforma] = int(duracion_en_rating.sum())
         catalogo.loc[duracion_en_rating, "duration"] = catalogo.loc[duracion_en_rating, "rating"]
         catalogo.loc[duracion_en_rating, "rating"] = pd.NA
+        # Parseamos date_added en inglés sin imputar valores faltantes (ej. Amazon Prime).
         fechas = pd.to_datetime(catalogo["date_added"].astype("string").str.strip(), format="%B %d, %Y", errors="coerce")
         if (catalogo["date_added"].notna() & fechas.isna()).any():
             raise ValueError(f"Fechas no interpretables en {plataforma}")
@@ -44,11 +49,13 @@ def transformar_catalogos(carpeta_originales: Path):
         catalogo["mes_incorporacion"] = fechas.dt.month.astype("Int64")
         catalogo["dia_semana_incorporacion"] = fechas.dt.day_of_week.astype("Int64")
         catalogo["release_year"] = pd.to_numeric(catalogo["release_year"], errors="raise").astype("Int64")
+        # Desdoblamos duration en valor numérico y unidad estandarizada (minutos o temporadas).
         duracion = catalogo["duration"].astype("string").str.extract(r"^(\d+)\s+(min|Seasons?)$")
         if (catalogo["duration"].notna() & duracion[0].isna()).any():
             raise ValueError(f"Duración no interpretable en {plataforma}")
         catalogo["duration_value"] = pd.to_numeric(duracion[0]).astype("Int64")
         catalogo["duration_unit"] = duracion[1].map({"min": "minutos", "Season": "temporadas", "Seasons": "temporadas"})
+        # Guardamos campos anidados como listas nativas (Parquet las conserva sin convertir a texto).
         for campo in CAMPOS_MULTIPLES:
             catalogo[campo] = catalogo[campo].map(separar_valores)
         catalogos.append(catalogo)
@@ -59,6 +66,7 @@ def transformar_catalogos(carpeta_originales: Path):
 
 
 def depurar_valoraciones(carpeta_originales: Path, ids_catalogo: set, auditoria: dict):
+    # Une rating1.csv y rating2.csv, valida integridad y elimina votos repetidos del mismo usuario y título.
     archivos_valoraciones = []
     for numero in [1, 2]:
         ruta_valoraciones = carpeta_originales / f"rating{numero}.csv"
@@ -69,6 +77,7 @@ def depurar_valoraciones(carpeta_originales: Path, ids_catalogo: set, auditoria:
     auditoria["valoraciones_originales"] = len(valoraciones)
     if len(valoraciones) != 2024289:
         raise ValueError("No se encontraron las 2.024.289 valoraciones esperadas")
+    # Validamos que no haya movieId huérfanos ni puntajes fuera de escala.
     huerfanas = set(valoraciones["movieId"]) - ids_catalogo
     if huerfanas:
         raise ValueError(f"Valoraciones sin título: {sorted(huerfanas)[:10]}")
@@ -89,12 +98,14 @@ def depurar_valoraciones(carpeta_originales: Path, ids_catalogo: set, auditoria:
 
 
 def ejecutar_etl(carpeta_originales=RAIZ / "datos/originales"):
+    # Orquesta la ETL completa, agrega cantidad/promedio por título y exporta los Parquet livianos.
     carpeta_procesados = RAIZ / "datos/procesados"
     carpeta_intermedios = RAIZ / "datos/intermedios"
     carpeta_procesados.mkdir(parents=True, exist_ok=True)
     carpeta_intermedios.mkdir(parents=True, exist_ok=True)
     catalogo, auditoria = transformar_catalogos(Path(carpeta_originales))
     valoraciones = depurar_valoraciones(Path(carpeta_originales), set(catalogo["id"]), auditoria)
+    # Agregamos antes de cruzar para que la API no cargue 2 millones de filas individuales.
     agregadas = valoraciones.groupby("movieId").agg(vote_count=("rating", "size"), score=("rating", "mean")).rename_axis("id").reset_index()
     catalogo = catalogo.merge(agregadas, on="id", how="left", validate="one_to_one")
     # Usamos left join para no perder los títulos que todavía no tienen votos.

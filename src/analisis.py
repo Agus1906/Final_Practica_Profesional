@@ -12,6 +12,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 
 def analizar_variabilidad(valoraciones, repeticiones=40, semilla=42):
+    # Compara la dispersión real de promedios por título contra permutaciones aleatorias y evalúa sesgo por usuario.
     generador = np.random.default_rng(semilla)
     codigos_titulos, nombres_titulos = pd.factorize(valoraciones["movieId"], sort=True)
     puntuaciones = valoraciones["rating"].to_numpy(dtype=np.float64)
@@ -49,16 +50,19 @@ def analizar_variabilidad(valoraciones, repeticiones=40, semilla=42):
 
 
 def explorar_colaborativo(catalogo, valoraciones):
+    # Construye una matriz dispersa título x usuario centrada por media de usuario para probar un enfoque colaborativo.
     codigos_usuarios, _ = pd.factorize(valoraciones["userId"], sort=True)
     posiciones_titulos = pd.Index(catalogo["id"]).get_indexer(valoraciones["movieId"])
     preferencias = valoraciones["rating"] - valoraciones.groupby("userId")["rating"].transform("mean")
     # Usamos una matriz dispersa porque cada usuario valoró solo una parte del catálogo.
     matriz_colaborativa = csr_matrix((preferencias.to_numpy(dtype=np.float32), (posiciones_titulos, codigos_usuarios)), shape=(len(catalogo), int(codigos_usuarios.max()) + 1))
     matriz_colaborativa.eliminate_zeros()
+    # Normalizamos cada fila con norma L2 para que el producto punto equivalga a similitud del coseno.
     return normalize(matriz_colaborativa, axis=1)
 
 
 def evaluar_enfoques(catalogo, valoraciones, muestra=200, semilla=42):
+    # Evalúa contenido (solo descripción, descripción + géneros) vs. colaborativo y azar con una muestra configurable (200 por defecto).
     posiciones = np.random.default_rng(semilla).choice(len(catalogo), size=min(muestra, len(catalogo)), replace=False)
     evaluaciones = []
     memoria = {}

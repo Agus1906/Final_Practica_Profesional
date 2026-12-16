@@ -10,11 +10,13 @@ from src.tmdb import crear_servicio_tmdb, elegir_coincidencia, obtener_ficha_tmd
 
 @pytest.fixture(scope="module")
 def cliente_web():
+    # Cliente de pruebas reutilizado para validar las rutas de la interfaz web y sus activos estáticos.
     with TestClient(app) as cliente:
         yield cliente
 
 
 def test_interfaz_y_estaticos(cliente_web):
+    # Verifica que /explorar y los archivos HTML/JS/CSS estáticos respondan con HTTP 200.
     respuesta = cliente_web.get("/explorar")
     assert respuesta.status_code == 200
     assert '<html lang="es">' in respuesta.text
@@ -23,6 +25,7 @@ def test_interfaz_y_estaticos(cliente_web):
 
 
 def test_busqueda_filtros_paginacion(cliente_web):
+    # Valida filtros combinados, paginación de 12 resultados y búsqueda tolerante a espacios.
     busqueda = cliente_web.get("/api/catalogo", params={"buscar": " TOY STORY ", "plataforma": "disney_plus", "tipo": "Movie"}).json()
     assert busqueda["total"] > 0
     assert all("toy story" in filmacion["titulo"].lower() and filmacion["plataforma"] == "disney_plus" and filmacion["tipo"] == "Movie" for filmacion in busqueda["titulos"])
@@ -40,6 +43,7 @@ def test_busqueda_filtros_paginacion(cliente_web):
 
 
 def test_representacion_preparada_identica_al_notebook():
+    # Comprueba que la matriz tfidf_contenido.npz preguardada coincide con la generada desde cero.
     from pathlib import Path
     import numpy as np
     import pandas as pd
@@ -54,6 +58,7 @@ def test_representacion_preparada_identica_al_notebook():
 
 
 def test_detalle_y_recomendaciones_por_id(cliente_web):
+    # Verifica la ficha individual por ID, sus 5 recomendaciones únicas y el manejo de IDs inexistentes (404).
     ficha = cliente_web.get("/api/filmaciones/ds1378").json()
     assert ficha["titulo"] == "Toy Story"
     assert ficha["descripcion"]
@@ -67,6 +72,7 @@ def test_detalle_y_recomendaciones_por_id(cliente_web):
 
 
 def test_no_configurado_no_realiza_peticiones(monkeypatch):
+    # Si no hay credenciales de TMDB configuradas, debe devolver estado 'sin_configurar' sin hacer llamadas externas.
     monkeypatch.delenv("TMDB_TOKEN", raising=False)
     monkeypatch.delenv("TMDB_API_KEY", raising=False)
 
@@ -82,6 +88,7 @@ def test_no_configurado_no_realiza_peticiones(monkeypatch):
 
 
 def test_coincidencia_no_confunde_remakes_ni_series():
+    # Verifica que elegir_coincidencia distinga remakes por año y acepte series de una sola coincidencia.
     pelicula = {"title": "The Thing", "release_year": 1982, "type": "Movie"}
     candidatas = [{"id": 1, "title": "The Thing", "release_date": "2011-01-01"}, {"id": 2, "title": "La cosa", "original_title": "The Thing", "release_date": "1982-01-01"}]
     assert elegir_coincidencia(pelicula, candidatas)["id"] == 2
@@ -93,6 +100,7 @@ def test_coincidencia_no_confunde_remakes_ni_series():
 
 @pytest.mark.parametrize("fallo", [None, "imagenes", "401", "429", "timeout", "invalido"])
 def test_tmdb_cache_y_respaldo(monkeypatch, fallo):
+    # Simula respuestas y fallos HTTP de TMDB (MockTransport) comprobando la reutilización de la caché y la pausa tras 401/429.
     monkeypatch.setenv("TMDB_TOKEN", "credencial_sintetica_solo_para_pruebas")
     peticiones = []
 

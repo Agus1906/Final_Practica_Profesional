@@ -11,6 +11,7 @@ from src.recomendador import cargar_representacion, recomendar_posicion
 from src.interfaz import CARPETA_WEB, router
 from src.tmdb import crear_servicio_tmdb
 
+# Ruta base de los archivos procesados que consume la API al iniciar.
 CARPETA_PROCESADOS = Path(__file__).resolve().parent / "datos/procesados"
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 DIAS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
@@ -22,6 +23,7 @@ async def ciclo_vida(app: FastAPI):
     # Cargamos los datos al iniciar para no leer los archivos en cada consulta.
     catalogo = pd.read_parquet(CARPETA_PROCESADOS / "catalogo.parquet")
     app.state.catalogo = catalogo
+    # Precalculamos variantes e índices para acelerar las consultas; estas estructuras ocupan memoria.
     app.state.titulos_compactos = catalogo.titulo_normalizado.str.replace(r"\s+", "", regex=True)
     app.state.posiciones_por_id = {identificador: posicion for posicion, identificador in enumerate(catalogo.id)}
     app.state.tmdb = crear_servicio_tmdb()
@@ -39,15 +41,18 @@ async def ciclo_vida(app: FastAPI):
     try:
         yield
     finally:
+        # Cerramos el cliente HTTP asíncrono de TMDB al apagar el servidor.
         await app.state.tmdb["cliente"].aclose()
 
 
 app = FastAPI(title="Catálogos de streaming y recomendaciones", version="1.0.0", lifespan=ciclo_vida)
 app.include_router(router)
+# Montamos los archivos estáticos de la interfaz web en /static.
 app.mount("/static", StaticFiles(directory=CARPETA_WEB), name="static")
 
 
 def buscar_titulos(request: Request, titulo: str):
+    # Busca todas las coincidencias por título normalizado y devuelve 404 si no existe.
     catalogo = request.app.state.catalogo
     coincidencias = catalogo[catalogo["titulo_normalizado"] == normalizar(titulo)]
     if coincidencias.empty:
@@ -56,14 +61,17 @@ def buscar_titulos(request: Request, titulo: str):
 
 
 def score_serializable(promedio):
+    # Convierte NaN de pandas en None para que pueda serializarse correctamente a JSON.
     return None if pd.isna(promedio) else round(float(promedio), 4)
 
 
 def identificar_titulo(filmacion):
+    # Estructura común para identificar un título (útil cuando se repite entre plataformas).
     return {"id": filmacion["id"], "titulo": filmacion["title"], "anio": int(filmacion["release_year"]), "plataforma": filmacion["plataforma"]}
 
 
 def buscar_persona(request: Request, campo: str, nombre: str):
+    # Usa el índice invertido precalculado para evitar búsquedas por subcadenas sobre listas.
     posiciones = request.app.state.indices_personas[campo].get(normalizar(nombre))
     if posiciones is None:
         raise HTTPException(status_code=404, detail=f"No se encontró {nombre} en el campo {campo}")
@@ -72,11 +80,13 @@ def buscar_persona(request: Request, campo: str, nombre: str):
 
 @app.get("/")
 def raiz():
+    # Endpoint de salud y acceso rápido a la documentación Swagger (/docs).
     return {"mensaje": "API de streaming en funcionamiento", "documentacion": "/docs"}
 
 
 @app.get("/cantidad_filmaciones_mes/{mes}")
 def cantidad_filmaciones_mes(mes: str, request: Request):
+    # Cuenta incorporaciones por mes en español sobre los títulos que tienen date_added.
     mes_normalizado = normalizar(mes)
     if mes_normalizado not in MESES:
         raise HTTPException(status_code=422, detail="Mes inválido: use un mes en español")
@@ -87,6 +97,7 @@ def cantidad_filmaciones_mes(mes: str, request: Request):
 
 @app.get("/cantidad_filmaciones_dia/{dia}")
 def cantidad_filmaciones_dia(dia: str, request: Request):
+    # Cuenta incorporaciones por día de la semana en español (lunes=0 a domingo=6).
     dia_normalizado = normalizar(dia)
     if dia_normalizado not in DIAS:
         raise HTTPException(status_code=422, detail="Día inválido: use un día de la semana en español")
@@ -97,6 +108,7 @@ def cantidad_filmaciones_dia(dia: str, request: Request):
 
 @app.get("/score_titulo/{titulo:path}")
 def score_titulo(titulo: str, request: Request):
+    # Devuelve plataforma, año de estreno y score promedio para todas las coincidencias del título.
     resultados = []
     for filmacion in buscar_titulos(request, titulo).to_dict("records"):
         promedio = score_serializable(filmacion["score"])
@@ -107,6 +119,7 @@ def score_titulo(titulo: str, request: Request):
 
 @app.get("/votos_titulo/{titulo:path}")
 def votos_titulo(titulo: str, request: Request):
+    # Informa votos y promedio solo si el título alcanza el umbral mínimo definido en el EDA (100 votos).
     resultados = []
     umbral = request.app.state.umbral_votos
     for filmacion in buscar_titulos(request, titulo).to_dict("records"):
@@ -122,6 +135,7 @@ def votos_titulo(titulo: str, request: Request):
 
 @app.get("/get_actor/{nombre_actor}")
 def get_actor(nombre_actor: str, request: Request):
+    # Consulta participaciones registradas únicamente en cast (Hulu prácticamente no registra elenco).
     filmaciones = buscar_persona(request, "cast", nombre_actor)
     # Promediamos por título: uno con más votos no tiene más peso que los demás.
     promedio = score_serializable(filmaciones["score"].mean())
@@ -130,6 +144,7 @@ def get_actor(nombre_actor: str, request: Request):
 
 @app.get("/get_director/{nombre_director}")
 def get_director(nombre_director: str, request: Request):
+    # Devuelve el promedio general del director y el detalle completo de cada título dirigido.
     filmaciones = buscar_persona(request, "director", nombre_director)
     promedio = score_serializable(filmaciones["score"].mean())
     titulos = []
@@ -140,6 +155,7 @@ def get_director(nombre_director: str, request: Request):
 
 @app.get("/recomendacion/{titulo:path}")
 def recomendacion(titulo: str, request: Request):
+    # Calcula bajo demanda las 5 recomendaciones más similares por contenido (TF-IDF + coseno).
     coincidencias = buscar_titulos(request, titulo)
     catalogo = request.app.state.catalogo
     resultados = []
